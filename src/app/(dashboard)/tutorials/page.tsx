@@ -1,405 +1,742 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useMemo } from "react"
+import Link from "next/link"
 import {
   BookOpen,
   Search,
   Users,
-  Calendar,
+  CalendarDays,
   DollarSign,
   Package,
-  Shield,
-  HelpCircle,
+  Stethoscope,
+  BarChart3,
+  MessageSquare,
+  Trash2,
+  Sparkles,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
+  HelpCircle,
+  ShieldCheck,
+  Zap,
+  ArrowRight,
+  Lightbulb,
+  AlertTriangle,
   FileText,
-  CheckCircle2,
-  Settings,
-  Sparkles,
+  CreditCard,
+  Building2,
+  Clock,
+  Layers,
+  CheckSquare,
+  ExternalLink,
 } from "lucide-react"
 
-// Definición de las categorías de tutoriales
-type Category = "primeros-pasos" | "expediente" | "agenda" | "finanzas-inventario" | "admin-avanzada"
-
-interface TutorialStep {
-  title: string
-  description: string
-}
-
-interface Tutorial {
+interface ModuleGuide {
   id: string
+  category: string
   title: string
-  description: string
+  tagline: string
   icon: React.ComponentType<{ className?: string }>
-  category: Category
-  steps: TutorialStep[]
-  tip?: string
+  badgeColor: string
+  difficulty: "Básico" | "Intermedio" | "Avanzado"
+  duration: string
+  summary: string
+  steps: {
+    number: number
+    title: string
+    description: string
+    highlight?: string
+  }[]
+  proTips: string[]
+  commonMistakes?: string[]
+  directLink?: string
+  linkText?: string
 }
 
-const TUTORIALS: Tutorial[] = [
+const MODULE_GUIDES: ModuleGuide[] = [
   {
-    id: "primeros-pasos-sucursales",
-    title: "Inicio y Selección de Sucursal",
-    description: "Aprende cómo acceder al sistema y cómo la sucursal activa define lo que ves y registras.",
-    icon: Sparkles,
-    category: "primeros-pasos",
+    id: "inicio-sedes",
+    category: "Primeros Pasos",
+    title: "1. Acceso y Gestión Multi-Sede",
+    tagline: "Aprende a navegar el sistema y alternar entre sucursales físicas",
+    icon: Building2,
+    badgeColor: "bg-teal-50 text-teal-700 border-teal-200",
+    difficulty: "Básico",
+    duration: "3 min",
+    summary:
+      "El sistema permite administrar múltiples consultorios físicos desde una sola cuenta. La sucursal activa seleccionada filtra automáticamente todos los pacientes, citas, cobros e inventarios.",
     steps: [
       {
-        title: "Iniciar Sesión",
-        description: "Accede con tu correo electrónico y contraseña proporcionada por el administrador. El sistema redirigirá automáticamente según tu rol."
+        number: 1,
+        title: "Identificar la Sucursal Activa",
+        description:
+          "En la barra lateral izquierda (debajo del logo), encontrarás el selector desplegable 'Sucursal Activa'.",
+        highlight: "Elige la sede en la que estás atendiendo o gestionando actualmente.",
       },
       {
-        title: "Selector de Sucursal",
-        description: "En la barra lateral izquierda verás el selector de 'Sucursal Activa'. Elige la sucursal física en la que estás trabajando (ej: Sucursal Timbio o Sucursal La Fonda)."
+        number: 2,
+        title: "Modo 'Todas las Sucursales' (Solo Administrador)",
+        description:
+          "Como Administrador puedes seleccionar 'Todas las sucursales' para ver métricas consolidadas del negocio en Inicio y Finanzas.",
+        highlight: "Para crear nuevas citas o movimientos de inventario, selecciona siempre una sucursal específica.",
       },
       {
-        title: "Vista Multiclínica (Solo Administradores)",
-        description: "Si eres Administrador, puedes seleccionar 'Todas las sucursales' para visualizar un consolidado general del negocio, aunque para crear registros nuevos (citas, pacientes) deberás definir una sucursal específica."
-      }
+        number: 3,
+        title: "Buscador Global Rápido (⌘K / Ctrl+K)",
+        description:
+          "Presiona ⌘K (Mac) o Ctrl+K (Windows) en cualquier pantalla para abrir el buscador inteligente y saltar a cualquier módulo o acción con el teclado.",
+      },
     ],
-    tip: "Cambiar de sucursal activa actualiza instantáneamente los pacientes, citas, inventarios y finanzas que visualizas en las distintas pantallas."
+    proTips: [
+      "Al cambiar de sucursal, la pantalla se sincroniza instantáneamente sin necesidad de cerrar sesión.",
+      "Los odontólogos solo pueden ver y operar en las sucursales a las que el Administrador les ha otorgado permiso.",
+    ],
+    commonMistakes: [
+      "Intentar agendar una cita estando en 'Todas las sucursales': debes elegir la sede física exacta donde ocurrirá la atención.",
+    ],
+    directLink: "/",
+    linkText: "Ir al Panel de Inicio",
   },
   {
-    id: "gestion-pacientes-expediente",
-    title: "Creación de Pacientes y Expediente Clínico",
-    description: "Guía paso a paso sobre cómo registrar un paciente y navegar por su historial médico y odontológico.",
+    id: "pacientes-expediente",
+    category: "Gestión Clínica",
+    title: "2. Pacientes, Historia Médica y Archivos",
+    tagline: "Crea expedientes completos, alertas médicas y sube radiografías",
     icon: Users,
-    category: "expediente",
+    badgeColor: "bg-blue-50 text-blue-700 border-blue-200",
+    difficulty: "Básico",
+    duration: "4 min",
+    summary:
+      "El expediente clínico centraliza los datos personales, alertas médicas críticas (alergias/enfermedades), consentimientos en PDF, radiografías y el extracto de cuenta del paciente.",
     steps: [
       {
-        title: "Registrar Nuevo Paciente",
-        description: "Ve a 'Pacientes', haz clic en 'Nuevo Paciente' y rellena sus datos básicos (Cédula/Documento, Nombre, Teléfono, Fecha de Nacimiento) y observaciones médicas clave."
+        number: 1,
+        title: "Registrar un Nuevo Paciente",
+        description:
+          "Ve a 'Pacientes' > 'Nuevo Paciente'. Completa los campos obligatorios: Cédula/Documento, Nombre Completo, Teléfono y Fecha de Nacimiento.",
       },
       {
-        title: "Subir Documentos e Imágenes Clínicas",
-        description: "Dentro de la ficha del paciente, arrastra o selecciona archivos de consentimiento o radiografías en las secciones correspondientes. El límite de tamaño es de 5MB por archivo."
+        number: 2,
+        title: "Registrar Alertas Médicas Críticas",
+        description:
+          "Si el paciente es alérgico a medicamentos (ej: Penicilina, Látex) o tiene enfermedades (ej: Diabetes, Hipertensión), regístralas en su campo correspondiente. El sistema colocará un distintivo rojo de advertencia visible en toda su ficha.",
+        highlight: "Esta alerta previene complicaciones médicas en procedimientos quirúrgicos.",
       },
       {
-        title: "Protección de Archivos",
-        description: "Por seguridad, el sistema bloquea archivos ejecutables (.exe, .bat, .js) para evitar software dañino."
-      }
+        number: 3,
+        title: "Subir Radiografías y Documentos Clínicos",
+        description:
+          "Dentro de la ficha del paciente, arrastra radiografías en 'Imágenes Clínicas' (JPG/PNG) o consentimientos firmados en 'Documentos' (PDF). Tamaño máximo: 5MB por archivo.",
+      },
     ],
-    tip: "Los pacientes se registran vinculados a la sucursal en la que se crearon por defecto, ayudando a organizar la base de datos local."
+    proTips: [
+      "Puedes buscar pacientes en la tabla no solo por nombre, sino también por número de cédula o teléfono.",
+      "Usa el botón de filtro 'Con Alertas Médicas' en la tabla de pacientes para priorizar pacientes de cuidado especial.",
+    ],
+    commonMistakes: [
+      "Subir archivos ejecutables (.exe, .bat): el sistema los bloquea automáticamente por seguridad clínica.",
+    ],
+    directLink: "/patients",
+    linkText: "Ir a Directorio de Pacientes",
   },
   {
-    id: "odontograma-interactivo",
-    title: "El Odontograma Digital",
-    description: "Cómo registrar diagnósticos, caries y restauraciones pieza por pieza sobre el esquema dental interactivo.",
+    id: "odontograma-digital",
+    category: "Gestión Clínica",
+    title: "3. El Odontograma Digital Interactivo",
+    tagline: "Diagnóstico dental pieza por pieza con esquema gráfico interactivo",
     icon: FileText,
-    category: "expediente",
+    badgeColor: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    difficulty: "Intermedio",
+    duration: "5 min",
+    summary:
+      "Herramienta visual que reproduce la arcada superior e inferior. Permite marcar diagnósticos por diente completo o por caras anatómicas individuales (Vestibular, Lingual, Oclusal, Mesial, Distal).",
     steps: [
       {
-        title: "Abrir Odontograma",
-        description: "En la ficha del paciente verás el gráfico dental interactivo dividido en arcada superior e inferior."
+        number: 1,
+        title: "Abrir el Odontograma del Paciente",
+        description:
+          "Ingresa al detalle de cualquier paciente y haz scroll hasta la sección del gráfico dental interactivo.",
       },
       {
-        title: "Seleccionar Pieza y Estado General",
-        description: "Haz clic en cualquier diente. Si deseas marcar una condición que afecte a toda la pieza (ej: ausente, corona o sano), selecciónala en el panel inferior."
+        number: 2,
+        title: "Afección en Diente Completo",
+        description:
+          "Haz clic en el número o centro del diente. Si la condición afecta a toda la pieza (ej: 'Corona', 'Ausente / Extraído', 'Endodoncia', 'Sano'), selecciónala en el panel inferior.",
       },
       {
-        title: "Seleccionar Caras Específicas",
-        description: "Si es un daño o tratamiento específico por cara (ej: caries u obturación), haz clic en la cara del diente en el gráfico (Vestibular, Lingual, Distal, Mesial u Oclusal) y asígnale su estado."
+        number: 3,
+        title: "Diagnóstico por Cara Específica",
+        description:
+          "Si se trata de una caries o resina en una cara puntual, haz clic sobre la cara geométrica del diente (ej: cara Oclusal) y asígnale su estado ('Caries' en rojo o 'Restauración' en azul).",
       },
       {
-        title: "Guardar Notas y Confirmar",
-        description: "Agrega notas específicas opcionales para la pieza y haz clic en 'Confirmar'. El gráfico se actualizará visualmente con colores codificados."
-      }
-    ]
-  },
-  {
-    id: "agenda-citas-segura",
-    title: "Agenda de Citas y Control de Horarios",
-    description: "Cómo programar citas médicas y cómo funciona la prevención de solapamientos automáticos.",
-    icon: Calendar,
-    category: "agenda",
-    steps: [
-      {
-        title: "Crear Nueva Cita",
-        description: "Ve a 'Citas' y haz clic en 'Nueva Cita'. Selecciona el paciente (puedes buscarlo por nombre o cédula) y el odontólogo tratante."
+        number: 4,
+        title: "Añadir Observaciones y Guardar",
+        description:
+          "Escribe notas clínicas opcionales para la pieza y haz clic en 'Guardar Registro'. El gráfico se actualiza en tiempo real.",
       },
-      {
-        title: "Selección Dinámica de Horarios",
-        description: "Al seleccionar el odontólogo y la fecha, el sistema consulta en tiempo real sus bloques horarios disponibles. Elige el slot conveniente."
-      },
-      {
-        title: "Prevenir Solapamiento (Bloqueo Automático)",
-        description: "El sistema cuenta con una restricción a nivel base de datos que impide agendar dos citas al mismo odontólogo a la misma hora en la misma sucursal. Si intentas forzar un cruce, verás una alerta amigable solicitando otro horario."
-      }
     ],
-    tip: "Cuando guardas una cita, el sistema envía automáticamente un correo de confirmación al paciente si su correo electrónico fue registrado."
+    proTips: [
+      "Los colores del odontograma siguen la norma clínica internacional: Rojo para patología/caries activa y Azul para tratamientos realizados.",
+      "El historial de evoluciones del odontograma queda fechado para auditorías forenses y seguimiento de tratamientos.",
+    ],
+    directLink: "/patients",
+    linkText: "Ver Odontogramas en Pacientes",
   },
   {
-    id: "finanzas-pagos",
-    title: "Gestión de Finanzas y Reversiones",
-    description: "Registra los ingresos y egresos de tratamientos y aprende cómo anular un cobro de forma segura.",
+    id: "agenda-citas",
+    category: "Agenda y Turnos",
+    title: "4. Agenda de Citas y Prevención de Cruces",
+    tagline: "Reserva turnos con cálculo inteligente de disponibilidad y correos automáticos",
+    icon: CalendarDays,
+    badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    difficulty: "Básico",
+    duration: "4 min",
+    summary:
+      "La agenda calcula automáticamente los bloques libres de cada odontólogo, evitando cruces de horarios mediante reglas estrictas en la base de datos.",
+    steps: [
+      {
+        number: 1,
+        title: "Iniciar Agendamiento",
+        description:
+          "Haz clic en 'Agendar Cita' desde el Inicio o ve a 'Citas' > '+ Nueva Cita'.",
+      },
+      {
+        number: 2,
+        title: "Seleccionar Paciente y Odontólogo",
+        description:
+          "Busca al paciente por nombre o cédula. Luego selecciona el odontólogo tratante y la fecha deseada.",
+      },
+      {
+        number: 3,
+        title: "Elegir Horario Disponible",
+        description:
+          "El sistema cargará dinámicamente los bloques horarios disponibles. Los horarios ya reservados se ocultan automáticamente.",
+        highlight: "El sistema añade un buffer de seguridad para limpieza entre pacientes.",
+      },
+      {
+        number: 4,
+        title: "Estados y Confirmación por Correo",
+        description:
+          "Al crear o cambiar una cita a estado 'Confirmada', el sistema enviará automáticamente un correo electrónico formal con la fecha y hora al paciente.",
+      },
+    ],
+    proTips: [
+      "Cuando termine la atención, cambia el estado de la cita a 'Completada' para que aparezca lista para cobro.",
+      "Si el paciente cancela, márcala como 'Cancelada': el bloque horario quedará libre inmediatamente para otro paciente.",
+    ],
+    commonMistakes: [
+      "Si no aparecen horarios para un odontólogo, verifica que esté seleccionado en la sucursal donde tiene permisos asignados.",
+    ],
+    directLink: "/appointments",
+    linkText: "Ir a la Agenda de Citas",
+  },
+  {
+    id: "finanzas-cobros",
+    category: "Finanzas",
+    title: "5. Finanzas, Cobros y Cuentas por Cobrar",
+    tagline: "Registra abonos, controla saldos pendientes y genera extractos",
     icon: DollarSign,
-    category: "finanzas-inventario",
+    badgeColor: "bg-amber-50 text-amber-700 border-amber-200",
+    difficulty: "Intermedio",
+    duration: "5 min",
+    summary:
+      "Lleva el control de cada peso que entra y sale de la clínica. Los saldos pendientes de tratamientos se calculan solos y puedes registrar pagos parciales o totales con trazabilidad contable.",
     steps: [
       {
-        title: "Registrar un Pago de Tratamiento",
-        description: "Desde 'Finanzas', busca al paciente correspondiente. Visualizarás su resumen financiero. Haz clic en 'Registrar Pago'."
+        number: 1,
+        title: "Definir Valor del Tratamiento en la Cita",
+        description:
+          "Al crear o editar una cita, define el campo 'Monto Total' del tratamiento (ej: $150.000 COP).",
       },
       {
-        title: "Completar la Transacción",
-        description: "Define el tipo de cobro (Ingreso), el método de pago (Efectivo, Tarjeta, Transferencia) y el monto total cobrado."
+        number: 2,
+        title: "Registrar Pagos y Abonos",
+        description:
+          "Desde 'Finanzas' o desde el detalle de la cita, haz clic en 'Registrar Pago'. Ingresa el monto abonado por el paciente y el concepto.",
       },
       {
-        title: "Reversiones y Anulaciones",
-        description: "Si cometiste un error o se realizó una devolución, registra un movimiento de tipo 'Reversión/Reembolso'. El sistema te solicitará ingresar el ID de la transacción original para mantener la trazabilidad contable."
-      }
+        number: 3,
+        title: "Monitorear Cuentas por Cobrar",
+        description:
+          "En la pestaña 'Cartera' de Finanzas verás la lista de todos los pacientes con saldo pendiente, cuánto deben y hace cuánto tiempo.",
+        highlight: "El saldo pendiente se actualiza en automático restando los abonos registrados.",
+      },
+      {
+        number: 4,
+        title: "Reversiones Seguras de Pagos",
+        description:
+          "Si hubo una devolución o error en digitación, registra una 'Reversión' indicando el ID del pago original para no alterar el historial contable.",
+      },
     ],
-    tip: "Toda transacción queda permanentemente registrada vinculada a la sucursal activa para auditorías de caja."
+    proTips: [
+      "En la pestaña 'Historial por Paciente' puedes consultar el extracto de cuenta individual de cualquier paciente en segundos.",
+      "El gráfico de Estado de Resultados compara tus ingresos por citas contra tus gastos en compras de inventario.",
+    ],
+    directLink: "/finance",
+    linkText: "Ir al Panel Financiero",
   },
   {
-    id: "inventario-clinico",
-    title: "Control de Inventario y Alertas",
-    description: "Monitorea los insumos odontológicos, registra movimientos y configura stock de seguridad.",
+    id: "inventario-stock",
+    category: "Suministros",
+    title: "6. Inventario, Compras y Alertas de Stock",
+    tagline: "Administra insumos odontológicos, entradas por compra y consumo clínico",
     icon: Package,
-    category: "finanzas-inventario",
+    badgeColor: "bg-violet-50 text-violet-700 border-violet-200",
+    difficulty: "Básico",
+    duration: "4 min",
+    summary:
+      "Controla existencias de materiales odontológicos (resinas, guantes, agujas, anestésicos). El sistema te avisa proactivamente cuando un material está por agotarse.",
     steps: [
       {
-        title: "Catálogo de Productos",
-        description: "En 'Inventario' verás la lista de productos (ej: resinas, guantes, jeringas) con su stock actual y stock mínimo de seguridad."
+        number: 1,
+        title: "Registrar Insumos en el Catálogo",
+        description:
+          "En 'Inventario' utiliza el formulario 'Registrar Producto'. Define el nombre, unidad de medida (caja, tubo, unidad), costo de compra y 'Stock Mínimo'.",
       },
       {
-        title: "Configurar Stock Mínimo",
-        description: "Al crear o editar un producto, define el 'Stock Mínimo'. Cuando el stock actual caiga por debajo de este valor, el producto se resaltará automáticamente en rojo con una alerta visual."
+        number: 2,
+        title: "Configurar el Stock Mínimo de Seguridad",
+        description:
+          "El 'Stock Mínimo' es la cantidad de reserva. Si tienes menos de esa cantidad, el producto se resaltará en color ámbar y aparecerá en las alertas de Inicio.",
       },
       {
+        number: 3,
         title: "Registrar Movimientos (Entradas y Salidas)",
-        description: "Para actualizar existencias, usa 'Registrar Movimiento'. Registra entradas por compras o salidas por consumo clínico indicando la cantidad exacta."
-      }
-    ]
+        description:
+          "Usa 'Registrar Movimiento' para sumar stock cuando compres suministros (Entrada) o restar cuando se consuman en clínica (Salida).",
+      },
+    ],
+    proTips: [
+      "El valor total en bodega se calcula multiplicando el costo unitario por las unidades en existencia.",
+      "Los productos con bajo stock se ordenan automáticamente en la parte superior para facilitar los pedidos a proveedores.",
+    ],
+    directLink: "/inventory",
+    linkText: "Ir a Gestión de Inventario",
   },
   {
-    id: "admin-avanzada-completos",
-    title: "Herramientas de Administración y Auditoría",
-    description: "Control de personal, logs de comunicaciones automáticas, reportes y papelera de recuperación.",
-    icon: Settings,
-    category: "admin-avanzada",
+    id: "personal-roles",
+    category: "Administración",
+    title: "7. Personal Clínico y Asignación de Sedes",
+    tagline: "Crea cuentas para doctores y asígnalos a sus sucursales correspondientes",
+    icon: Stethoscope,
+    badgeColor: "bg-teal-50 text-teal-700 border-teal-200",
+    difficulty: "Intermedio",
+    duration: "3 min",
+    summary:
+      "Administra a los profesionales de la clínica. Cada odontólogo puede estar habilitado para atender en una o varias sucursales.",
     steps: [
       {
-        title: "Gestión de Personal y Sucursales",
-        description: "En la sección de 'Personal', el administrador puede crear nuevos odontólogos y administradores. Puedes vincular a un odontólogo a múltiples sucursales a la vez para que pueda atender citas en ellas."
+        number: 1,
+        title: "Ver el Equipo Clínico",
+        description:
+          "En la sección 'Personal' verás la lista de odontólogos y administradores activos con sus datos de contacto.",
       },
       {
-        title: "Historial de Comunicaciones",
-        description: "Monitorea la pestaña de 'Comunicaciones' para auditar en tiempo real qué correos automáticos se han enviado, la fecha, hora exacta y si se entregaron exitosamente."
+        number: 2,
+        title: "Asignar Sucursales a un Doctor",
+        description:
+          "Al crear o editar a un odontólogo, marca las casillas de las sucursales donde atenderá (ej: Sucursal Principal y Sucursal Norte).",
+        highlight: "El doctor solo podrá ver pacientes y recibir citas en las sedes que tenga autorizadas.",
+      },
+    ],
+    proTips: [
+      "El rol 'Administrador' tiene acceso total a todos los módulos y sedes. El rol 'Odontólogo' solo accede a Inicio, Pacientes, Citas y Finanzas de sus pacientes.",
+    ],
+    directLink: "/staff",
+    linkText: "Ir a Personal Clínico",
+  },
+  {
+    id: "reportes-comunicaciones",
+    category: "Administración",
+    title: "8. Reportes y Auditoría de Comunicaciones",
+    tagline: "Analiza el rendimiento del consultorio y revisa el envío de notificaciones",
+    icon: BarChart3,
+    badgeColor: "bg-pink-50 text-pink-700 border-pink-200",
+    difficulty: "Avanzado",
+    duration: "3 min",
+    summary:
+      "Herramientas de supervisión ejecutiva para auditar ingresos consolidados y asegurar que ningún correo a pacientes falle.",
+    steps: [
+      {
+        number: 1,
+        title: "Generar Reportes Financieros",
+        description:
+          "En 'Reportes', selecciona un rango de fechas (Desde - Hasta) y haz clic en 'Generar Reporte'.",
       },
       {
-        title: "La Papelera de Reciclaje",
-        description: "Si eliminas documentos o imágenes de un paciente por error, no se borran definitivamente. El administrador puede recuperarlos desde la sección 'Papelera' haciendo clic en 'Restaurar'."
+        number: 2,
+        title: "Desglose por Odontólogo y Tratamiento",
+        description:
+          "Revisa cuánto recaudó cada doctor y qué procedimientos generaron mayor ingreso neto en el período.",
       },
       {
-        title: "Generación de Reportes",
-        description: "Accede a 'Reportes' para descargar hojas de cálculo o resúmenes de citas, finanzas e inventarios acotados por fechas y sucursales específicas."
-      }
-    ]
-  }
+        number: 3,
+        title: "Auditoría de Comunicaciones",
+        description:
+          "En 'Comunicaciones', verifica la lista de correos enviados, la fecha/hora exacta y su estado ('Enviado', 'Fallido' o 'En espera').",
+      },
+    ],
+    proTips: [
+      "Si un correo figura como 'Fallido', verifica que el email del paciente esté bien escrito en su ficha médica.",
+    ],
+    directLink: "/reports",
+    linkText: "Ir a Reportes Financieros",
+  },
+  {
+    id: "papelera-recuperacion",
+    category: "Seguridad",
+    title: "9. Papelera de Reciclaje y Seguridad",
+    tagline: "Recupera documentos y radiografías borrados por error con un solo clic",
+    icon: Trash2,
+    badgeColor: "bg-rose-50 text-rose-700 border-rose-200",
+    difficulty: "Básico",
+    duration: "2 min",
+    summary:
+      "El sistema utiliza borrado suave (soft-delete). Cuando eliminas una imagen o consentimiento, nunca se destruye permanentemente: va a la Papelera de reciclaje.",
+    steps: [
+      {
+        number: 1,
+        title: "Acceder a la Papelera",
+        description:
+          "En el menú lateral bajo la sección 'Sistema', haz clic en 'Papelera'.",
+      },
+      {
+        number: 2,
+        title: "Restaurar un Elemento",
+        description:
+          "Busca el documento o radiografía eliminada y haz clic en 'Restaurar'. El archivo volverá inmediatamente a la ficha del paciente correspondiente.",
+      },
+    ],
+    proTips: [
+      "Solo los administradores pueden ver y restaurar elementos de la papelera, garantizando la custodia legal de la información.",
+    ],
+    directLink: "/trash",
+    linkText: "Ir a la Papelera",
+  },
+]
+
+const QUICK_CHECKLIST = [
+  { id: "c1", text: "Verifica tu sucursal activa en la barra lateral antes de registrar datos.", done: true },
+  { id: "c2", text: "Registra los datos completos de tus pacientes con número de cédula y teléfono.", done: true },
+  { id: "c3", text: "Marca las alergias en la ficha para que se activen las alertas visuales.", done: true },
+  { id: "c4", text: "Ingresa el valor del tratamiento en la cita para habilitar el control de cobros.", done: true },
+  { id: "c5", text: "Configura el Stock Mínimo de tus insumos para recibir avisos automáticos de compra.", done: true },
+  { id: "c6", text: "Usa ⌘K (Ctrl+K) para moverte a cualquier parte del sistema en un segundo.", done: true },
 ]
 
 const FAQS = [
   {
-    question: "¿Por qué no me aparecen horas disponibles para un odontólogo al crear una cita?",
-    answer: "Esto puede deberse a tres factores: (1) El odontólogo no está trabajando en la fecha seleccionada. (2) El odontólogo ya tiene todas sus horas reservadas en ese rango. (3) No has seleccionado la sucursal correcta en la barra lateral donde el odontólogo tiene permisos de atención."
+    q: "¿Por qué no me aparecen horas disponibles al agendar una cita?",
+    a: "Existen tres causas comunes: (1) El odontólogo ya tiene una cita reservada a esa hora. (2) La fecha elegida cae en un día no laborable. (3) No has seleccionado la sucursal donde ese doctor tiene permisos para atender.",
   },
   {
-    question: "Eliminé una radiografía o diagnóstico por error, ¿cómo lo recupero?",
-    answer: "Los archivos eliminados (imágenes y documentos) van directamente a la 'Papelera' (ubicada en el menú lateral). Solo un usuario con rol de Administrador puede ingresar a la papelera y restaurar el archivo directamente al perfil del paciente."
+    q: "¿Cómo sabe el sistema si un paciente me debe dinero de un tratamiento?",
+    a: "Al agendar la cita defines el valor total del procedimiento (ej: $200.000). Cada vez que registras un abono (ej: $100.000), el sistema calcula la diferencia automáticamente y coloca al paciente en la lista de Cuentas por Cobrar con un saldo pendiente de $100.000.",
   },
   {
-    question: "¿Cómo vinculo a un odontólogo a una nueva sucursal?",
-    answer: "Ve a la sección 'Personal', busca al odontólogo y haz clic en 'Editar'. Allí podrás marcar las casillas correspondientes a todas las sucursales donde el odontólogo tiene permitido laborar."
+    q: "¿Qué ocurre si elimino una radiografía o documento de un paciente por error?",
+    a: "No se pierde. El sistema lo envía a la sección 'Papelera' en el menú lateral. Como Administrador, puedes entrar a la papelera y hacer clic en 'Restaurar' para devolverlo a la ficha del paciente.",
   },
   {
-    question: "¿El sistema me avisa si me estoy quedando sin existencias de un insumo?",
-    answer: "Sí, cuando registres salidas de inventario y el producto quede por debajo de su 'Stock Mínimo' configurado, se mostrará un indicador de advertencia destacado en el panel de Inventario."
-  }
+    q: "¿El paciente recibe un correo cuando le agendo o confirmo su cita?",
+    a: "Sí. Si registraste el correo electrónico del paciente, al guardar la cita en estado 'Confirmada', el sistema le envía automáticamente un correo formal con la fecha, hora, sucursal y nombre del odontólogo.",
+  },
+  {
+    q: "¿Cómo asigno a un odontólogo para que pueda atender en dos sucursales distintas?",
+    a: "Ve a 'Personal' en el menú lateral, haz clic en 'Editar' sobre el perfil del doctor y marca las casillas de todas las sucursales donde laborará. Al guardar, podrá seleccionar cualquiera de esas sedes.",
+  },
 ]
 
 export default function TutorialsPage() {
-  const [activeTab, setActiveTab] = useState<Category>("primeros-pasos")
   const [searchQuery, setSearchQuery] = useState("")
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null)
+  const [selectedCategory, setSelectedCategory] = useState("all")
+  const [expandedModule, setExpandedModule] = useState<string | null>("inicio-sedes")
+  const [openFaq, setOpenFaq] = useState<number | null>(null)
 
-  // Filtrar tutoriales por búsqueda y pestaña
-  const filteredTutorials = TUTORIALS.filter(tut => {
-    const matchesTab = tut.category === activeTab
-    const matchesSearch =
-      tut.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tut.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tut.steps.some(s => s.title.toLowerCase().includes(searchQuery.toLowerCase()) || s.description.toLowerCase().includes(searchQuery.toLowerCase()))
-    
-    // Si hay búsqueda, omitimos el filtro de tabs para mostrar todo lo relevante
-    return searchQuery ? matchesSearch : matchesTab && matchesSearch
-  })
+  const categories = [
+    { id: "all", label: "Todos los Temas" },
+    { id: "Primeros Pasos", label: "Primeros Pasos" },
+    { id: "Gestión Clínica", label: "Clínica & Pacientes" },
+    { id: "Agenda y Turnos", label: "Agenda de Citas" },
+    { id: "Finanzas", label: "Finanzas & Cobros" },
+    { id: "Suministros", label: "Inventario" },
+    { id: "Administración", label: "Personal & Reportes" },
+    { id: "Seguridad", label: "Papelera & Seguridad" },
+  ]
+
+  const filteredGuides = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim()
+    return MODULE_GUIDES.filter((guide) => {
+      const matchesCategory =
+        selectedCategory === "all" || guide.category === selectedCategory
+
+      if (!matchesCategory) return false
+
+      if (!q) return true
+
+      const inTitle = guide.title.toLowerCase().includes(q)
+      const inSummary = guide.summary.toLowerCase().includes(q)
+      const inSteps = guide.steps.some(
+        (s) => s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)
+      )
+      const inTips = guide.proTips.some((t) => t.toLowerCase().includes(q))
+
+      return inTitle || inSummary || inSteps || inTips
+    })
+  }, [searchQuery, selectedCategory])
 
   return (
-    <div className="flex flex-col gap-8 max-w-5xl mx-auto pb-12">
-      {/* Encabezado Principal Premium */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#00C8B4]/10 via-[#00A896]/5 to-transparent border border-[#00C8B4]/20 p-8 md:p-12 shadow-sm">
-        <div className="absolute right-6 top-6 text-[#00C8B4]/20 pointer-events-none hidden md:block">
-          <BookOpen className="w-40 h-40" />
-        </div>
-        <div className="max-w-2xl relative z-10">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#00C8B4]/15 text-[#008A7B] mb-4">
-            <Sparkles className="w-3.5 h-3.5" /> Centro de Aprendizaje
-          </span>
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-[#1E293B] leading-tight">
-            ¿Cómo usar el Consultorio Odontológico?
+    <div className="max-w-5xl mx-auto space-y-8 pb-16">
+      {/* ─── Hero Banner Premium ────────────────────────────────────────── */}
+      <div
+        className="rounded-3xl overflow-hidden shadow-sm relative text-white p-6 sm:p-10"
+        style={{
+          background: "linear-gradient(135deg, #00C8B4 0%, #009E8E 60%, #007065 100%)",
+        }}
+      >
+        <div className="relative z-10 space-y-3 max-w-2xl">
+          <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md border border-white/30 rounded-full px-3 py-1 text-xs font-bold">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Academia & Manual del Administrador</span>
+          </div>
+          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            Aprende a dominar el Consultorio Odontológico
           </h1>
-          <p className="text-[#64748B] text-base md:text-lg mt-3 leading-relaxed">
-            Bienvenido al portal de ayuda. Aquí aprenderás a dominar las sucursales, citas, el odontograma interactivo, las finanzas y el inventario como un profesional.
+          <p className="text-sm opacity-90 leading-relaxed">
+            Guía completa paso a paso diseñada para que el administrador gestione pacientes, citas, cobros, odontogramas e inventario con total facilidad.
           </p>
+
+          {/* Search bar inside Hero */}
+          <div className="pt-2">
+            <div className="relative max-w-lg">
+              <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="¿Qué deseas aprender a hacer? (ej: cobrar cita, odontograma, inventario)..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-white text-[#1E293B] pl-10 pr-4 py-2.5 rounded-xl text-xs font-medium focus:outline-none shadow-md placeholder:text-[#94A3B8]"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#94A3B8] hover:text-[#1E293B]"
+                >
+                  Limpiar
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Barra de Búsqueda Dinámica */}
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#94A3B8]" />
-        <input
-          type="text"
-          placeholder="Buscar un tema o tutorial... (ej: Odontograma, Citas, Reversión)"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full bg-white border border-[#E2E8F0] rounded-2xl pl-12 pr-4 py-3.5 text-sm text-[#1E293B] placeholder-[#94A3B8] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#00C8B4]/20 focus:border-[#00C8B4] transition-all font-medium"
-        />
-        {searchQuery && (
-          <button
-            onClick={() => setSearchQuery("")}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#64748B] hover:text-[#1E293B] transition-colors"
-          >
-            Limpiar
-          </button>
-        )}
-      </div>
+      {/* ─── Quick Start Checklist Card ─────────────────────────────────── */}
+      <div className="bg-white rounded-2xl border border-border p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center border border-teal-100">
+            <CheckSquare className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-[#1E293B]">Checklist Rápido de Buenas Prácticas</h2>
+            <p className="text-[11px] text-[#64748B]">Las 6 reglas de oro para operar el sistema con éxito</p>
+          </div>
+        </div>
 
-      {/* Tabs de Navegación por Categoría (Omitidos si hay búsqueda activa) */}
-      {!searchQuery && (
-        <div className="flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-px">
-          {(
-            [
-              { id: "primeros-pasos", label: "Primeros Pasos" },
-              { id: "expediente", label: "Expediente Clínico" },
-              { id: "agenda", label: "Agenda & Citas" },
-              { id: "finanzas-inventario", label: "Finanzas & Inventario" },
-              { id: "admin-avanzada", label: "Admin Avanzada" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-3 text-sm font-semibold transition-all border-b-2 -mb-px ${
-                activeTab === tab.id
-                  ? "border-[#00C8B4] text-[#008A7B]"
-                  : "border-transparent text-[#64748B] hover:text-[#1E293B]"
-              }`}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          {QUICK_CHECKLIST.map((item, idx) => (
+            <div
+              key={item.id}
+              className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-[#1E293B]"
             >
-              {tab.label}
-            </button>
+              <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+              <span>{item.text}</span>
+            </div>
           ))}
         </div>
-      )}
+      </div>
 
-      {/* Listado de Tutoriales */}
-      <div className="flex flex-col gap-8">
-        {filteredTutorials.length > 0 ? (
-          filteredTutorials.map((tut) => {
-            const Icon = tut.icon
+      {/* ─── Category Filter Pills ──────────────────────────────────────── */}
+      <div className="space-y-2">
+        <p className="text-xs font-bold text-[#64748B] uppercase tracking-wider">
+          Explorar por Módulo
+        </p>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+          {categories.map((cat) => {
+            const isSelected = selectedCategory === cat.id
+            return (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`px-3.5 py-1.5 rounded-xl font-bold transition-all whitespace-nowrap cursor-pointer ${
+                  isSelected
+                    ? "bg-primary text-white shadow-2xs"
+                    : "bg-white border border-border text-[#64748B] hover:bg-slate-50 hover:text-[#1E293B]"
+                }`}
+              >
+                {cat.label}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* ─── Detailed Module Guides Accordion / Cards ──────────────────── */}
+      <div className="space-y-4">
+        {filteredGuides.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-border p-12 text-center text-muted-foreground space-y-2">
+            <BookOpen className="w-8 h-8 text-[#94A3B8] mx-auto" />
+            <p className="font-bold text-[#1E293B]">No se encontraron tutoriales</p>
+            <p className="text-xs text-[#64748B]">
+              Intenta con otra palabra clave o selecciona otra categoría.
+            </p>
+          </div>
+        ) : (
+          filteredGuides.map((guide) => {
+            const Icon = guide.icon
+            const isExpanded = expandedModule === guide.id
+
             return (
               <div
-                key={tut.id}
-                className="bg-white border border-[#E2E8F0] rounded-2xl p-6 md:p-8 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden"
+                key={guide.id}
+                className="bg-white rounded-2xl border border-border shadow-xs overflow-hidden transition-all duration-200 hover:border-primary/40"
               >
-                {/* Cabecera del Tutorial */}
-                <div className="flex items-start gap-4 mb-6">
-                  <div className="w-12 h-12 rounded-xl bg-[#00C8B4]/10 flex items-center justify-center text-[#00A896] shrink-0">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-[#1E293B]">{tut.title}</h2>
-                    <p className="text-[#64748B] text-sm mt-1">{tut.description}</p>
-                  </div>
-                </div>
-
-                {/* Pasos detallados */}
-                <div className="grid md:grid-cols-3 gap-6 relative">
-                  {tut.steps.map((step, idx) => (
-                    <div key={idx} className="flex gap-3 relative">
-                      {/* Indicador de Paso */}
-                      <div className="flex flex-col items-center">
-                        <div className="w-7 h-7 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] flex items-center justify-center text-xs font-bold text-[#475569] shrink-0">
-                          {idx + 1}
-                        </div>
-                        {idx < tut.steps.length - 1 && (
-                          <div className="w-0.5 h-full bg-[#E2E8F0] my-1 hidden md:block" />
-                        )}
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-[#1E293B] leading-tight">{step.title}</h3>
-                        <p className="text-[#64748B] text-xs mt-1.5 leading-relaxed">{step.description}</p>
-                      </div>
+                {/* Header click to toggle */}
+                <button
+                  onClick={() => setExpandedModule(isExpanded ? null : guide.id)}
+                  className="w-full p-5 text-left flex items-start justify-between gap-4 cursor-pointer hover:bg-slate-50/50 transition-colors"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${guide.badgeColor}`}
+                    >
+                      <Icon className="w-5 h-5" />
                     </div>
-                  ))}
-                </div>
-
-                {/* Consejo Extra si existe */}
-                {tut.tip && (
-                  <div className="mt-6 flex items-start gap-3 bg-[#F0FDF4] border border-[#DCFCE7] rounded-xl p-4 text-[#166534] text-xs leading-relaxed">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#22C55E] shrink-0 mt-0.5" />
                     <div>
-                      <strong className="font-semibold text-[#14532D]">Consejo Práctico:</strong> {tut.tip}
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-[#64748B]">
+                          {guide.category}
+                        </span>
+                        <span className="text-[10px] font-semibold text-[#64748B]">
+                          ⏱️ {guide.duration} lectura
+                        </span>
+                        <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.2 rounded">
+                          {guide.difficulty}
+                        </span>
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-[#1E293B]">
+                        {guide.title}
+                      </h3>
+                      <p className="text-xs text-[#64748B] mt-0.5">{guide.tagline}</p>
                     </div>
+                  </div>
+
+                  <div className="p-1 rounded-lg bg-slate-100 text-[#64748B] shrink-0 mt-1">
+                    {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </div>
+                </button>
+
+                {/* Expanded Content */}
+                {isExpanded && (
+                  <div className="px-5 pb-6 pt-2 border-t border-slate-100 space-y-5 animate-in fade-in-50 duration-200">
+                    <p className="text-xs text-[#475569] leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                      💡 <strong>Resumen:</strong> {guide.summary}
+                    </p>
+
+                    {/* Step by step */}
+                    <div className="space-y-3">
+                      <h4 className="text-xs font-bold text-[#1E293B] uppercase tracking-wider">
+                        Pasos a Seguir:
+                      </h4>
+                      <div className="space-y-2.5">
+                        {guide.steps.map((step) => (
+                          <div
+                            key={step.number}
+                            className="flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-white"
+                          >
+                            <span className="w-6 h-6 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                              {step.number}
+                            </span>
+                            <div className="space-y-1 text-xs">
+                              <p className="font-bold text-[#1E293B]">{step.title}</p>
+                              <p className="text-[#64748B] leading-relaxed">{step.description}</p>
+                              {step.highlight && (
+                                <p className="text-[11px] font-semibold text-teal-800 bg-teal-50/80 px-2 py-1 rounded-md mt-1 border border-teal-100">
+                                  ✓ {step.highlight}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Pro Tips */}
+                    {guide.proTips && guide.proTips.length > 0 && (
+                      <div className="p-3.5 rounded-xl bg-teal-50/60 border border-teal-200 space-y-1.5">
+                        <p className="text-xs font-bold text-teal-900 flex items-center gap-1.5">
+                          <Lightbulb className="w-3.5 h-3.5 text-teal-700" />
+                          Consejos para el Administrador:
+                        </p>
+                        <ul className="list-disc list-inside text-xs text-teal-800/90 space-y-1 pl-1">
+                          {guide.proTips.map((tip, i) => (
+                            <li key={i}>{tip}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Direct link button to test the feature */}
+                    {guide.directLink && (
+                      <div className="pt-2 flex justify-end">
+                        <Link
+                          href={guide.directLink}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary/80 bg-slate-50 border border-border px-3.5 py-2 rounded-xl transition-all shadow-2xs hover:bg-teal-50 hover:border-primary/40"
+                        >
+                          <span>{guide.linkText || "Ir al módulo"}</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             )
           })
-        ) : (
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center shadow-sm">
-            <Shield className="w-12 h-12 text-[#94A3B8] mx-auto mb-4" />
-            <h3 className="text-base font-bold text-[#1E293B]">No encontramos tutoriales para tu búsqueda</h3>
-            <p className="text-[#64748B] text-xs mt-1.5">Intenta buscar palabras clave como &quot;citas&quot;, &quot;odontograma&quot; o &quot;pagos&quot;.</p>
-            <button
-              onClick={() => setSearchQuery("")}
-              className="mt-4 px-4 py-2 bg-[#00C8B4] hover:bg-[#00A896] text-white text-xs font-semibold rounded-lg transition-colors"
-            >
-              Mostrar todos
-            </button>
-          </div>
         )}
       </div>
 
-      {/* Preguntas Frecuentes (FAQ) */}
-      <div className="border-t border-[#E2E8F0] pt-8 mt-4">
-        <div className="flex items-center gap-2 mb-6">
-          <HelpCircle className="w-6 h-6 text-[#00A896]" />
-          <h2 className="text-2xl font-bold text-[#1E293B]">Preguntas Frecuentes (FAQ)</h2>
+      {/* ─── Frequently Asked Questions (FAQ) Section ──────────────────── */}
+      <div className="bg-white rounded-2xl border border-border p-6 shadow-xs space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200">
+            <HelpCircle className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-[#1E293B]">Preguntas Frecuentes del Administrador</h2>
+            <p className="text-[11px] text-[#64748B]">Respuestas rápidas a las dudas más habituales</p>
+          </div>
         </div>
 
-        <div className="flex flex-col gap-3">
+        <div className="divide-y divide-border/60">
           {FAQS.map((faq, idx) => {
-            const isOpen = openFaqIndex === idx
+            const isOpen = openFaq === idx
             return (
-              <div
-                key={idx}
-                className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm transition-all duration-200"
-              >
+              <div key={idx} className="py-3.5">
                 <button
-                  onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                  className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#F8FAFC] transition-colors"
+                  onClick={() => setOpenFaq(isOpen ? null : idx)}
+                  className="w-full text-left flex items-center justify-between gap-3 text-xs font-bold text-[#1E293B] hover:text-primary transition-colors cursor-pointer"
                 >
-                  <span className="text-sm font-bold text-[#1E293B]">{faq.question}</span>
-                  {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-[#64748B]" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-[#64748B]" />
-                  )}
+                  <span>{faq.q}</span>
+                  <div className="p-1 rounded-md bg-slate-100 text-[#64748B] shrink-0">
+                    {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </div>
                 </button>
                 {isOpen && (
-                  <div className="px-6 pb-4 pt-1 border-t border-[#F1F5F9] bg-[#F8FAFC]">
-                    <p className="text-xs text-[#64748B] leading-relaxed">{faq.answer}</p>
-                  </div>
+                  <p className="text-xs text-[#64748B] leading-relaxed mt-2 pl-1 animate-in fade-in-50 duration-150">
+                    {faq.a}
+                  </p>
                 )}
               </div>
             )
@@ -407,20 +744,21 @@ export default function TutorialsPage() {
         </div>
       </div>
 
-      {/* Sección final de soporte */}
-      <div className="bg-[#1E293B] rounded-2xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-        <div>
-          <h3 className="text-lg font-bold">¿Aún tienes dudas sobre alguna operación?</h3>
-          <p className="text-[#94A3B8] text-xs mt-1.5 leading-relaxed">
-            Contacta al soporte técnico del consultorio o solicita asistencia técnica personalizada a tu administrador.
+      {/* ─── Support & Assistance Footer Card ───────────────────────────── */}
+      <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="space-y-1 text-center sm:text-left">
+          <p className="text-sm font-bold">¿Tienes dudas adicionales sobre el sistema?</p>
+          <p className="text-xs text-slate-400">
+            El sistema está diseñado para que cada acción sea segura y reversible mediante la papelera y el historial.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-semibold bg-[#334155] border border-[#475569] px-4 py-2 rounded-xl flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#22C55E] animate-ping" />
-            Sistema en Línea
-          </span>
-        </div>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-xs shrink-0"
+        >
+          <span>Ir al Panel Principal</span>
+          <ArrowRight className="w-4 h-4" />
+        </Link>
       </div>
     </div>
   )
