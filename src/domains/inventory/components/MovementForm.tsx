@@ -132,12 +132,34 @@ export default function MovementForm({ products }: MovementFormProps) {
       >
         {/* Producto */}
         <div className="sm:col-span-2 flex flex-col gap-1.5">
-          <label
-            htmlFor="movement-product"
-            className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-          >
-            Producto <span className="text-red-650">*</span>
-          </label>
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="movement-product"
+              className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            >
+              Producto <span className="text-red-650">*</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                const element = document.getElementById("product-form-card")
+                if (element) {
+                  element.scrollIntoView({ behavior: "smooth" })
+                  const nameInput = document.getElementById("product-name")
+                  if (nameInput) {
+                    nameInput.focus()
+                  }
+                  element.classList.add("ring-2", "ring-primary", "transition-all")
+                  setTimeout(() => {
+                    element.classList.remove("ring-2", "ring-primary")
+                  }, 1500)
+                }
+              }}
+              className="text-xs font-bold text-primary hover:underline cursor-pointer"
+            >
+              + Nuevo Insumo / Producto
+            </button>
+          </div>
           <select
             id="movement-product"
             name="productId"

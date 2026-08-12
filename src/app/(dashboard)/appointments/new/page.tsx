@@ -10,7 +10,12 @@ export const metadata = {
   description: "Programar una nueva cita odontológica.",
 }
 
-export default async function NewAppointmentPage() {
+interface PageProps {
+  searchParams: Promise<{ patientId?: string }>
+}
+
+export default async function NewAppointmentPage({ searchParams }: PageProps) {
+  const { patientId } = await searchParams
   const patients = await getPatients()
 
   const supabase = await createClient()
@@ -45,6 +50,7 @@ export default async function NewAppointmentPage() {
         dentists={dentists}
         allowedBranches={allowedBranches}
         defaultBranchId={resolvedBranch.activeBranchId}
+        initialPatientId={patientId}
       />
     </div>
   )

@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react"
 import { getPatientPaymentHistory, type PaymentHistory, type PaymentRecord } from "@/domains/finance/actions"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert"
+import Link from "next/link"
+import { Button } from "@/shared/components/ui/button"
 
 interface PaymentHistoryViewProps {
   patientId: string
@@ -137,8 +139,15 @@ export default function PaymentHistoryView({ patientId, patientName }: PaymentHi
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {history.movements.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground text-sm">
-                  No se han registrado transacciones financieras para este paciente.
+                <div className="text-center py-10 text-[#64748B] text-xs space-y-4">
+                  <p>No se han registrado transacciones financieras para este paciente.</p>
+                  <div>
+                    <Link href={`/appointments/new?patientId=${patientId}`}>
+                      <Button className="bg-primary hover:bg-primary/90 text-white font-bold text-xs shadow-xs rounded-xl flex items-center gap-1.5 mx-auto cursor-pointer">
+                        <span>+ Programar cita con tratamiento</span>
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 <div className="flex flex-col gap-3 max-h-[400px] overflow-y-auto pr-1">

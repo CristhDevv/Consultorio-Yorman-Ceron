@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { getAvailableSlotsForDentistAndDate, createAppointment, getBranchesForDentist } from "../actions"
+import { createPatient } from "@/domains/patients/actions"
 import { Button } from "@/shared/components/ui/button"
 import { Input } from "@/shared/components/ui/input"
 import { Label } from "@/shared/components/ui/label"
@@ -37,14 +38,21 @@ interface AppointmentFormProps {
   dentists: Dentist[]
   allowedBranches?: AllowedBranch[]
   defaultBranchId?: string | null
+  initialPatientId?: string
 }
 
 
-export default function AppointmentForm({ patients, dentists, allowedBranches, defaultBranchId }: AppointmentFormProps) {
+export default function AppointmentForm({ patients, dentists, allowedBranches, defaultBranchId, initialPatientId }: AppointmentFormProps) {
   const router = useRouter()
 
   // Form State
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
+  const [localPatients, setLocalPatients] = useState<Patient[]>(patients)
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(() => {
+    if (initialPatientId) {
+      return patients.find(p => p.id === initialPatientId) || null
+    }
+    return null
+  })
   const [patientSearch, setPatientSearch] = useState("")
   const [selectedDentistId, setSelectedDentistId] = useState("")
   const [selectedDate, setSelectedDate] = useState("")
@@ -55,6 +63,15 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
   const [notes, setNotes] = useState("")
   const [amount, setAmount] = useState<number | "">("")
 
+  // Quick Patient Modal State
+  const [showQuickPatientModal, setShowQuickPatientModal] = useState(false)
+  const [quickPatientName, setQuickPatientName] = useState("")
+  const [quickPatientDoc, setQuickPatientDoc] = useState("")
+  const [quickPatientPhone, setQuickPatientPhone] = useState("")
+  const [quickPatientBirth, setQuickPatientBirth] = useState("")
+  const [quickPatientError, setQuickPatientError] = useState<string | null>(null)
+  const [creatingQuickPatient, setCreatingQuickPatient] = useState(false)
+
   // UI Control State
   const [slots, setSlots] = useState<Slot[]>([])
   const [loadingSlots, setLoadingSlots] = useState(false)
@@ -62,13 +79,65 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [showPatientResults, setShowPatientResults] = useState(false)
 
-  // Filter patients based on search text
+  // Filter patients based on search text using localPatients list
   const filteredPatients = patientSearch.trim() === ""
     ? []
-    : patients.filter(p => 
+    : localPatients.filter(p => 
         p.full_name.toLowerCase().includes(patientSearch.toLowerCase()) ||
         p.document_id.includes(patientSearch)
       ).slice(0, 5)
+
+  const handleCreateQuickPatient = async () => {
+    if (!quickPatientName.trim() || !quickPatientDoc.trim() || !quickPatientBirth) {
+      setQuickPatientError("Todos los campos obligatorios (*) deben ser completados.")
+      return
+    }
+
+    setCreatingQuickPatient(true)
+    setQuickPatientError(null)
+
+    try {
+      const res = await createPatient({
+        full_name: quickPatientName.trim(),
+        document_id: quickPatientDoc.trim(),
+        phone: quickPatientPhone.trim(),
+        email: "",
+        birth_date: quickPatientBirth,
+        address: "",
+        allergies: "",
+        diseases: "",
+        current_medications: "",
+        medical_observations: "",
+        branch_id: branchId || defaultBranchId || "",
+      })
+
+      if (res.success && res.data) {
+        const newPat = {
+          id: res.data.id,
+          full_name: res.data.full_name,
+          document_id: res.data.document_id,
+          phone: res.data.phone,
+          email: res.data.email,
+        }
+        setLocalPatients((prev) => [newPat, ...prev])
+        setSelectedPatient(newPat)
+
+        // Clear values
+        setQuickPatientName("")
+        setQuickPatientDoc("")
+        setQuickPatientPhone("")
+        setQuickPatientBirth("")
+        setShowQuickPatientModal(false)
+      } else {
+        setQuickPatientError(res.error || "Ocurrió un error al guardar el paciente.")
+      }
+    } catch (err) {
+      console.error("Error creating quick patient:", err)
+      setQuickPatientError("Error inesperado al conectar con el servidor.")
+    } finally {
+      setCreatingQuickPatient(false)
+    }
+  }
 
   // Fetch slots and dentist branches when dentist and date change
   useEffect(() => {
@@ -198,7 +267,18 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
             <CardContent className="flex flex-col gap-5">
               {/* Paciente */}
               <div className="flex flex-col gap-1.5 relative">
-                <Label className="text-foreground font-medium">Paciente *</Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-foreground font-medium">Paciente *</Label>
+                  {!selectedPatient && (
+                    <button
+                      type="button"
+                      onClick={() => setShowQuickPatientModal(true)}
+                      className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                    >
+                      + Crear Paciente Rápido
+                    </button>
+                  )}
+                </div>
                 {selectedPatient ? (
                   <div className="flex items-center justify-between p-3 bg-muted/20 border border-border rounded-lg">
                     <div>
@@ -436,6 +516,97 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
           {submitting ? "Programando Cita..." : "Programar Cita"}
         </Button>
       </div>
+      {/* Quick Patient Modal */}
+      {showQuickPatientModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-border p-6 shadow-2xl w-full max-w-md space-y-4 animate-in fade-in zoom-in-95 duration-150 text-foreground">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#1E293B] flex items-center gap-2">
+                👤 Registrar Paciente Rápido
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowQuickPatientModal(false)
+                  setQuickPatientError(null)
+                }}
+                className="p-1 rounded-lg hover:bg-slate-100 text-[#64748B] hover:text-[#1E293B]"
+              >
+                ✕
+              </button>
+            </div>
+
+            {quickPatientError && (
+              <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold rounded-lg">
+                ⚠️ {quickPatientError}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <Label className="text-xs font-bold text-foreground">Nombre Completo *</Label>
+                <Input
+                  type="text"
+                  placeholder="Ej: María Camila López"
+                  value={quickPatientName}
+                  onChange={(e) => setQuickPatientName(e.target.value)}
+                  className="text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-bold text-[#1E293B]">Cédula / Documento *</Label>
+                <Input
+                  type="text"
+                  placeholder="Ej: 1061700200"
+                  value={quickPatientDoc}
+                  onChange={(e) => setQuickPatientDoc(e.target.value)}
+                  className="text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-bold text-[#1E293B]">Teléfono</Label>
+                <Input
+                  type="text"
+                  placeholder="Ej: 3123456789"
+                  value={quickPatientPhone}
+                  onChange={(e) => setQuickPatientPhone(e.target.value)}
+                  className="text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-bold text-[#1E293B]">Fecha de Nacimiento *</Label>
+                <Input
+                  type="date"
+                  value={quickPatientBirth}
+                  onChange={(e) => setQuickPatientBirth(e.target.value)}
+                  className="text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowQuickPatientModal(false)}
+                className="px-3.5 py-2 text-xs font-semibold border border-border hover:bg-slate-50 rounded-xl"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleCreateQuickPatient}
+                disabled={creatingQuickPatient || !quickPatientName || !quickPatientDoc || !quickPatientBirth}
+                className="px-4 py-2 text-xs font-bold bg-primary hover:bg-primary/90 text-white rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
+              >
+                {creatingQuickPatient ? "Creando..." : "Crear Paciente"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   )
 }

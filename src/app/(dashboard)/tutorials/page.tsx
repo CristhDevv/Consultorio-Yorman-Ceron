@@ -84,7 +84,7 @@ const GUIDES: SimpleGuide[] = [
       "Busca al paciente por nombre o cédula y selecciona el odontólogo tratante.",
       "Elige una fecha y selecciona uno de los horarios libres calculados por el sistema.",
     ],
-    proTip: "Al programar una cita en estado 'Confirmada', el sistema le envía un correo electrónico de confirmación al paciente.",
+    proTip: "Si el paciente es nuevo, no tienes que salir del formulario: puedes registrarlo en el momento usando el botón '+ Crear Paciente Rápido' arriba de la selección de paciente.",
   },
   {
     id: "finanzas",
@@ -98,7 +98,7 @@ const GUIDES: SimpleGuide[] = [
       "Cuando el paciente abone, haz clic en 'Registrar Pago' e ingresa el monto pagado.",
       "El sistema calcula el saldo pendiente y lo suma a las cuentas por cobrar automáticamente.",
     ],
-    proTip: "Consulta la pestaña 'Cartera' en Finanzas para ver rápidamente quién tiene saldos pendientes de pago.",
+    proTip: "Si buscas a un paciente sin transacciones en Finanzas, aparecerá un botón de atajo rápido para agendarle su primer tratamiento.",
   },
   {
     id: "inventario",
@@ -112,7 +112,7 @@ const GUIDES: SimpleGuide[] = [
       "Usa 'Registrar Movimiento' para sumar unidades (Entrada) o restar unidades (Salida).",
       "Si el stock cae por debajo del mínimo, verás una alerta destacado en naranja.",
     ],
-    proTip: "El inventario se ordena solo para mostrarte en la parte superior los materiales que necesitas comprar pronto.",
+    proTip: "Si un insumo no está en el catálogo al hacer un movimiento, usa el enlace '+ Nuevo Insumo / Producto' al lado de la etiqueta para ir directo a crearlo.",
   },
 ]
 

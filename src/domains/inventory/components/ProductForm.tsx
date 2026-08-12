@@ -69,7 +69,7 @@ export default function ProductForm({ allowedBranches, defaultBranchId }: Produc
   }
 
   return (
-    <div className="bg-white border border-border rounded-xl shadow-sm p-6">
+    <div id="product-form-card" className="bg-white border border-border rounded-xl shadow-sm p-6">
       {/* Encabezado de sección */}
       <div className="mb-5">
         <h2 className="text-lg font-bold text-foreground tracking-tight">

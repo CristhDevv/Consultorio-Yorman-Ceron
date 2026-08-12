@@ -90,20 +90,24 @@ export async function createPatient(input: PatientInput) {
     return { success: false, error: "Sesión no iniciada" }
   }
 
-  const { error } = await supabase.from("patients").insert({
-    full_name: input.full_name,
-    document_id: input.document_id,
-    phone: input.phone || null,
-    email: input.email || null,
-    birth_date: input.birth_date,
-    address: input.address || null,
-    allergies: input.allergies || null,
-    diseases: input.diseases || null,
-    current_medications: input.current_medications || null,
-    medical_observations: input.medical_observations || null,
-    created_by: user.id,
-    branch_id: input.branch_id,
-  })
+  const { data: newPatient, error } = await supabase
+    .from("patients")
+    .insert({
+      full_name: input.full_name,
+      document_id: input.document_id,
+      phone: input.phone || null,
+      email: input.email || null,
+      birth_date: input.birth_date,
+      address: input.address || null,
+      allergies: input.allergies || null,
+      diseases: input.diseases || null,
+      current_medications: input.current_medications || null,
+      medical_observations: input.medical_observations || null,
+      created_by: user.id,
+      branch_id: input.branch_id,
+    })
+    .select("id, full_name, document_id, phone, email")
+    .single()
 
   if (error) {
     // Control de error de clave duplicada (PostgreSQL error 23505)
@@ -117,7 +121,7 @@ export async function createPatient(input: PatientInput) {
   }
 
   revalidatePath("/patients")
-  return { success: true }
+  return { success: true, data: newPatient }
 }
 
 // 4. Editar un paciente existente
