@@ -27,6 +27,7 @@ import {
   getExecutiveFinancialOverview,
   getAccountsReceivableList,
 } from "@/domains/finance/actions"
+import OnboardingTour from "@/shared/components/OnboardingTour"
 
 export default async function DashboardPage() {
   const { user, profile, role } = await getCurrentUserWithRole()
@@ -149,6 +150,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
+      <OnboardingTour />
       {/* ─── Command Center Hero Banner ─────────────────────────────────── */}
       <div
         className="rounded-3xl overflow-hidden shadow-sm relative text-white p-6 sm:p-8"
