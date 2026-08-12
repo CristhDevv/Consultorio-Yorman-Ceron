@@ -2,6 +2,18 @@
 
 import { useState, useTransition, useRef } from "react"
 import { createInventoryProduct, type InventoryProduct } from "@/domains/inventory/actions"
+import {
+  Package,
+  Box,
+  Layers,
+  AlertTriangle,
+  DollarSign,
+  Building2,
+  PlusCircle,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react"
 
 interface AllowedBranch {
   id: string
@@ -69,15 +81,25 @@ export default function ProductForm({ allowedBranches, defaultBranchId }: Produc
   }
 
   return (
-    <div id="product-form-card" className="bg-white border border-border rounded-xl shadow-sm p-6">
+    <div id="product-form-card" className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-xs relative overflow-hidden border-t-4 border-t-amber-500">
       {/* Encabezado de sección */}
-      <div className="mb-5">
-        <h2 className="text-lg font-bold text-foreground tracking-tight">
-          Agregar Nuevo Producto / Insumo
-        </h2>
-        <p className="text-muted-foreground text-sm mt-0.5">
-          Registra un nuevo insumo médico o producto en el catálogo de inventario.
-        </p>
+      <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+            <Package className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-extrabold text-[#1E293B] tracking-tight">
+              Nuevo Insumo / Producto
+            </h2>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Registra un nuevo material odontológico en el catálogo.
+            </p>
+          </div>
+        </div>
+        <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+          Catálogo
+        </span>
       </div>
 
       {/* Banner de éxito */}
@@ -85,15 +107,15 @@ export default function ProductForm({ allowedBranches, defaultBranchId }: Produc
         <div
           role="status"
           aria-live="polite"
-          className="mb-5 flex items-start gap-3 bg-teal-50 border border-teal-200 rounded-lg px-4 py-3 shadow-xs"
+          className="mb-5 flex items-start gap-3 bg-teal-50 border border-teal-200 rounded-2xl p-4 shadow-2xs"
         >
-          <span className="mt-0.5 text-teal-700 text-base">✓</span>
+          <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
           <div>
-            <p className="text-teal-750 text-sm font-semibold">
+            <p className="text-teal-900 text-xs font-extrabold">
               Producto agregado correctamente
             </p>
-            <p className="text-teal-705/90 text-xs mt-0.5">
-              El producto <span className="font-bold">{state.product.name}</span> se ha creado en el catálogo con un stock inicial de <span className="font-bold">{state.product.current_stock} {state.product.unit}</span>.
+            <p className="text-teal-700 text-xs mt-0.5">
+              El insumo <span className="font-bold">{state.product.name}</span> se ingresó con un stock inicial de <span className="font-bold">{state.product.current_stock} {state.product.unit}</span>.
             </p>
           </div>
         </div>
@@ -104,11 +126,11 @@ export default function ProductForm({ allowedBranches, defaultBranchId }: Produc
         <div
           role="alert"
           aria-live="assertive"
-          className="mb-5 flex items-start gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-3 shadow-xs"
+          className="mb-5 flex items-start gap-3 bg-red-50 border border-red-200 rounded-2xl p-4 shadow-2xs"
         >
-          <span className="mt-0.5 text-red-750 text-base">✕</span>
+          <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
           <div>
-            <p className="text-red-700 text-sm font-semibold">{state.message}</p>
+            <p className="text-red-900 text-xs font-extrabold">{state.message}</p>
           </div>
         </div>
       )}
@@ -121,171 +143,173 @@ export default function ProductForm({ allowedBranches, defaultBranchId }: Produc
         className="grid grid-cols-1 sm:grid-cols-2 gap-4"
       >
         {/* Nombre del Producto */}
-        <div className="sm:col-span-2 flex flex-col gap-1.5">
+        <div className="sm:col-span-2 space-y-1.5">
           <label
             htmlFor="product-name"
-            className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"
           >
-            Nombre del Producto <span className="text-red-650">*</span>
+            <span>Nombre del Producto</span>
+            <span className="text-red-500">*</span>
           </label>
-          <input
-            id="product-name"
-            name="name"
-            type="text"
-            required
-            placeholder="Ej: Anestesia dental 2%, Guantes de látex..."
-            className="bg-white border border-border rounded-lg px-3 py-2.5 text-sm text-foreground
-                       placeholder:text-muted-foreground/60
-                       focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                       disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            disabled={isPending}
-          />
+          <div className="relative">
+            <Package className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="product-name"
+              name="name"
+              type="text"
+              required
+              placeholder="Ej: Anestesia dental 2%, Guantes de látex M..."
+              className="w-full bg-slate-50/50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-[#1E293B] placeholder:text-slate-400/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all font-medium"
+              disabled={isPending}
+            />
+          </div>
         </div>
 
         {/* Unidad de medida */}
-        <div className="flex flex-col gap-1.5">
+        <div className="space-y-1.5">
           <label
             htmlFor="product-unit"
-            className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"
           >
-            Unidad de Medida <span className="text-red-650">*</span>
+            <span>Unidad de Medida</span>
+            <span className="text-red-500">*</span>
           </label>
-          <select
-            id="product-unit"
-            name="unit"
-            required
-            defaultValue="Unidades"
-            className="bg-white border border-border rounded-lg px-3 py-2.5 text-sm text-foreground
-                       focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                       disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            disabled={isPending}
-          >
-            <option value="Unidades">Unidades</option>
-            <option value="Cajas">Cajas</option>
-            <option value="Frascos">Frascos</option>
-            <option value="Tubos">Tubos</option>
-            <option value="Gramos">Gramos</option>
-            <option value="Mililitros">Mililitros</option>
-          </select>
+          <div className="relative">
+            <Box className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              id="product-unit"
+              name="unit"
+              required
+              defaultValue="Unidades"
+              className="w-full bg-slate-50/50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-[#1E293B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all cursor-pointer font-medium"
+              disabled={isPending}
+            >
+              <option value="Unidades">Unidades</option>
+              <option value="Cajas">Cajas</option>
+              <option value="Frascos">Frascos</option>
+              <option value="Tubos">Tubos</option>
+              <option value="Gramos">Gramos</option>
+              <option value="Mililitros">Mililitros</option>
+            </select>
+          </div>
         </div>
 
         {/* Stock inicial */}
-        <div className="flex flex-col gap-1.5">
+        <div className="space-y-1.5">
           <label
             htmlFor="product-current-stock"
-            className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"
           >
-            Stock Inicial <span className="text-red-650">*</span>
+            <span>Stock Inicial</span>
+            <span className="text-red-500">*</span>
           </label>
-          <input
-            id="product-current-stock"
-            name="currentStock"
-            type="number"
-            min={0}
-            step={1}
-            required
-            placeholder="Ej: 50"
-            className="bg-white border border-border rounded-lg px-3 py-2.5 text-sm text-foreground
-                       placeholder:text-muted-foreground/60
-                       focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                       disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            disabled={isPending}
-          />
+          <div className="relative">
+            <Layers className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="product-current-stock"
+              name="currentStock"
+              type="number"
+              min={0}
+              step={1}
+              required
+              placeholder="Ej: 50"
+              className="w-full bg-slate-50/50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-[#1E293B] placeholder:text-slate-400/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all font-medium font-mono"
+              disabled={isPending}
+            />
+          </div>
         </div>
 
         {/* Stock mínimo */}
-        <div className="flex flex-col gap-1.5">
+        <div className="space-y-1.5">
           <label
             htmlFor="product-min-stock"
-            className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"
           >
-            Stock Mínimo (Alerta) <span className="text-red-650">*</span>
+            <span>Stock Mínimo (Alerta)</span>
+            <span className="text-red-500">*</span>
           </label>
-          <input
-            id="product-min-stock"
-            name="minStock"
-            type="number"
-            min={0}
-            step={1}
-            required
-            placeholder="Ej: 5"
-            className="bg-white border border-border rounded-lg px-3 py-2.5 text-sm text-foreground
-                       placeholder:text-muted-foreground/60
-                       focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                       disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            disabled={isPending}
-          />
+          <div className="relative">
+            <AlertTriangle className="w-4 h-4 text-amber-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="product-min-stock"
+              name="minStock"
+              type="number"
+              min={0}
+              step={1}
+              required
+              placeholder="Ej: 5"
+              className="w-full bg-slate-50/50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-[#1E293B] placeholder:text-slate-400/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all font-medium font-mono"
+              disabled={isPending}
+            />
+          </div>
         </div>
 
         {/* Precio de Costo Unitario */}
-        <div className="flex flex-col gap-1.5">
+        <div className="space-y-1.5">
           <label
             htmlFor="product-cost-price"
-            className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            className="text-xs font-bold uppercase tracking-wider text-slate-700"
           >
-            Precio de Costo Unitario (COP)
+            Precio de Costo (COP)
           </label>
-          <input
-            id="product-cost-price"
-            name="costPrice"
-            type="number"
-            min={0}
-            step="any"
-            placeholder="Ej: 15000"
-            className="bg-white border border-border rounded-lg px-3 py-2.5 text-sm text-foreground
-                       placeholder:text-muted-foreground/60
-                       focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                       disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            disabled={isPending}
-          />
+          <div className="relative">
+            <DollarSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="product-cost-price"
+              name="costPrice"
+              type="number"
+              min={0}
+              step="any"
+              placeholder="Ej: 15000"
+              className="w-full bg-slate-50/50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-[#1E293B] placeholder:text-slate-400/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all font-medium font-mono"
+              disabled={isPending}
+            />
+          </div>
         </div>
 
         {/* Sucursal */}
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <div className="space-y-1.5 sm:col-span-2">
           <label
             htmlFor="product-branch"
-            className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"
           >
-            Sucursal
+            <Building2 className="w-3.5 h-3.5 text-amber-600" />
+            <span>Sucursal Asignada</span>
           </label>
           <select
             id="product-branch"
             name="branchId"
             defaultValue={defaultBranchId || ""}
-            className="bg-white border border-border rounded-lg px-3 py-2.5 text-sm text-foreground
-                       focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                       disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-[#1E293B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all cursor-pointer font-semibold"
             disabled={isPending}
           >
             <option value="">Sin sucursal asignada (Global)</option>
             {branchesList.map(b => (
               <option key={b.id} value={b.id}>
-                {b.name}
+                🏢 {b.name}
               </option>
             ))}
           </select>
         </div>
 
         {/* Botón de envío */}
-        <div className="sm:col-span-2 flex justify-end mt-2">
+        <div className="sm:col-span-2 flex justify-end mt-3">
           <button
             id="product-submit"
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed
-                       text-white font-semibold text-sm px-5 py-2.5 rounded-lg
-                       transition-colors shadow-xs"
+            className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-extrabold text-xs px-6 py-2.5 rounded-xl transition-all shadow-md hover:scale-102 cursor-pointer"
           >
             {isPending ? (
               <>
-                <span
-                  aria-hidden="true"
-                  className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
-                />
-                Creando producto…
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Creando producto…</span>
               </>
             ) : (
-              "Agregar Producto"
+              <>
+                <PlusCircle className="w-4 h-4" />
+                <span>Agregar al Catálogo</span>
+              </>
             )}
           </button>
         </div>

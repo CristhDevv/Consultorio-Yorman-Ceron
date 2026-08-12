@@ -156,7 +156,7 @@ describe('AppointmentForm Component', () => {
     fireEvent.click(slotBtn);
 
     // Wait for save button to be enabled, confirming selectedSlot state has propagated.
-    const saveButton = screen.getByRole('button', { name: /Programar Cita/i });
+    const saveButton = screen.getByRole('button', { name: /Confirmar Cita Médica|Programar Cita/i });
     await waitFor(() => {
       expect(saveButton).toBeEnabled();
     });
