@@ -131,7 +131,7 @@ export default function AppointmentsTable({ initialAppointments }: AppointmentsT
         </div>
 
         {/* Status Filter Pill Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 pb-1 text-xs">
           <span className="text-[#94A3B8] text-[11px] font-bold uppercase tracking-wider mr-1 shrink-0 flex items-center gap-1">
             <Filter className="w-3 h-3" /> Estado:
           </span>

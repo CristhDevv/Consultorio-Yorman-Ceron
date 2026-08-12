@@ -104,7 +104,7 @@ export default function FinanceDashboard({
       <ExecutiveMetricsCards metrics={metrics} />
 
       {/* Navegación por Pestañas */}
-      <div className="flex border-b border-border gap-2 overflow-x-auto pb-px">
+      <div className="flex flex-wrap border-b border-border gap-2 pb-px">
         <button
           onClick={() => setActiveTab("resumen")}
           className={`flex items-center gap-2 px-4 py-2.5 text-sm font-bold border-b-2 transition-all whitespace-nowrap ${
