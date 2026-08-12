@@ -62,8 +62,8 @@ describe("CommunicationLogsDashboard Component", () => {
 
     // Verify channel and status
     expect(screen.getAllByText("email", { selector: "td" })[0]).toBeDefined()
-    expect(screen.getByText("sent")).toBeDefined()
-    expect(screen.getByText("failed")).toBeDefined()
+    expect(screen.getByText("Enviado")).toBeDefined()
+    expect(screen.getByText("Fallido")).toBeDefined()
     expect(screen.getByText("Invalid recipient email")).toBeDefined()
 
     // Verify filters populated

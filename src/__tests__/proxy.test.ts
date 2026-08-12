@@ -148,17 +148,18 @@ describe('proxy middleware', () => {
   // redirection. This is a known gap reported separately to the project owner;
   // proxy.ts is not modified here.
   // -------------------------------------------------------------------------
-  it('should pass through for a neutral route (/) without a session', async () => {
+  it('should redirect to /login for a protected route (/) without a session', async () => {
     // Arrange
     mockGetUser.mockResolvedValue({ data: { user: null } });
     const request = createMockRequest('/');
 
     // Act
-    const result = await proxy(request);
+    await proxy(request);
 
     // Assert
-    expect(NextResponse.redirect).not.toHaveBeenCalled();
-    expect(result).toBe(mockSupabaseResponse);
+    expect(NextResponse.redirect).toHaveBeenCalledOnce();
+    const redirectTarget = vi.mocked(NextResponse.redirect).mock.calls[0][0] as { pathname: string };
+    expect(redirectTarget.pathname).toBe('/login');
   });
 
   it('should pass through for a neutral route (/) with an active session', async () => {

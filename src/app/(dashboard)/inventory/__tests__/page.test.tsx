@@ -92,7 +92,7 @@ describe('InventoryPage Integration Tests', () => {
 
     // Assert
     expect(redirect).not.toHaveBeenCalled()
-    expect(screen.getByText('Inventario')).toBeInTheDocument()
+    expect(screen.getByText('Inventario y Suministros')).toBeInTheDocument()
     expect(screen.getByText('Guantes de Látex')).toBeInTheDocument()
     expect(screen.getByText('Resina Dental A2')).toBeInTheDocument()
 

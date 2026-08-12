@@ -55,14 +55,22 @@ describe('Patients Actions', () => {
         data: { user: { id: 'user-123' } },
       });
       
-      const mockInsert = vi.fn().mockResolvedValue({ error: null });
+      const mockSingle = vi.fn().mockResolvedValue({
+        data: { id: 'new-id', full_name: 'John Doe', document_id: '12345678', phone: '555-1234', email: 'john@example.com' },
+        error: null
+      });
+      const mockSelect = vi.fn().mockReturnValue({ single: mockSingle });
+      const mockInsert = vi.fn().mockReturnValue({ select: mockSelect });
       mockSupabase.from.mockReturnValue({ insert: mockInsert });
 
       // Act
       const result = await createPatient(mockInput);
 
       // Assert
-      expect(result).toEqual({ success: true });
+      expect(result).toEqual({
+        success: true,
+        data: { id: 'new-id', full_name: 'John Doe', document_id: '12345678', phone: '555-1234', email: 'john@example.com' }
+      });
       expect(mockSupabase.from).toHaveBeenCalledWith('patients');
       expect(mockInsert).toHaveBeenCalledWith({
         full_name: 'John Doe',
@@ -87,9 +95,12 @@ describe('Patients Actions', () => {
         data: { user: { id: 'user-123' } },
       });
 
-      const mockInsert = vi.fn().mockResolvedValue({
-        error: { code: '23505', message: 'duplicate key value violates unique constraint' },
+      const mockSingle = vi.fn().mockResolvedValue({
+        data: null,
+        error: { code: '23505', message: 'duplicate key value violates unique constraint' }
       });
+      const mockSelect = vi.fn().mockReturnValue({ single: mockSingle });
+      const mockInsert = vi.fn().mockReturnValue({ select: mockSelect });
       mockSupabase.from.mockReturnValue({ insert: mockInsert });
 
       // Act
@@ -109,7 +120,12 @@ describe('Patients Actions', () => {
         data: { user: { id: 'user-123' } },
       });
 
-      const mockInsert = vi.fn().mockResolvedValue({ error: null });
+      const mockSingle = vi.fn().mockResolvedValue({
+        data: { id: 'new-id', full_name: 'John Doe', document_id: '12345678', phone: '555-1234', email: 'john@example.com' },
+        error: null
+      });
+      const mockSelect = vi.fn().mockReturnValue({ single: mockSingle });
+      const mockInsert = vi.fn().mockReturnValue({ select: mockSelect });
       mockSupabase.from.mockReturnValue({ insert: mockInsert });
 
       // Even if input has extra fields (like created_by payload attempt),
