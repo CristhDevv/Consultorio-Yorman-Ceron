@@ -29,18 +29,17 @@ export default function OnboardingTour() {
 
   const steps = [
     {
-      title: "¡Bienvenido a tu Nuevo Consultorio! 🦷✨",
-      subtitle: "Descubre el poder de administrar tu clínica dental con velocidad extrema.",
+      title: "¡Bienvenido a tu Plataforma Médica! 🦷✨",
+      subtitle: "Un sistema dental moderno de alta velocidad y tecnología de punta.",
       content: (
         <div className="space-y-4">
           <p className="text-sm text-slate-600 leading-relaxed">
-            Hemos rediseñado todo el sistema para hacerlo <strong>intuitivo, rápido y libre de pantallas lentas</strong>.
-            Todo lo que necesitas para operar está a solo unos clics.
+            Esta plataforma ha sido diseñada exclusivamente para ser <strong>intuitiva, rápida y fluida</strong>, permitiéndote gestionar tu consultorio sin esperas ni pantallas lentas.
           </p>
           <div className="p-4 bg-teal-50 border border-teal-100 rounded-2xl flex items-start gap-3">
             <Sparkles className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <p className="text-xs text-teal-850 leading-relaxed">
-              <strong>Base de datos limpia y lista:</strong> Hemos eliminado todos los registros de prueba previos. Tu sistema está preparado para recibir tus datos reales.
+              <strong>Entorno listo para operar:</strong> La base de datos está activa y completamente limpia, lista para que comiences a registrar la información real de tu clínica.
             </p>
           </div>
         </div>
