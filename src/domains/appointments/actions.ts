@@ -26,6 +26,102 @@ export interface AppointmentInput {
 }
 
 // ---------------------------------------------------------------------------
+// Helper privado: orquesta el envío del email de confirmación y su log.
+// Extraído para eliminar la duplicación entre createAppointment y
+// updateAppointment (mismo bloque de ~100 líneas duplicado).
+// ---------------------------------------------------------------------------
+async function _sendConfirmationIfNeeded(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  appointmentId: string
+) {
+  const { data: apptWithDetails } = await supabase
+    .from("appointments")
+    .select(`
+      starts_at,
+      patient_id,
+      patients (
+        full_name,
+        email
+      ),
+      profiles (
+        full_name
+      )
+    `)
+    .eq("id", appointmentId)
+    .single()
+
+  if (!apptWithDetails) return
+
+  let formattedDate = ""
+  let formattedTime = ""
+  try {
+    const dateObj = new Date(apptWithDetails.starts_at)
+    formattedDate = dateObj.toLocaleDateString("es-CO", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    })
+    formattedTime = dateObj.toLocaleTimeString("es-CO", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "UTC",
+    })
+  } catch {
+    formattedDate = apptWithDetails.starts_at
+  }
+
+  const { data: logId, error: insertError } = await supabase.rpc("insert_communication_log", {
+    p_appointment_id: appointmentId,
+    p_patient_id: apptWithDetails.patient_id,
+    p_channel: "email",
+    p_event_type: "confirmation",
+  })
+
+  if (insertError) {
+    console.error(`[email] Error al insertar log para cita ${appointmentId}:`, insertError)
+  }
+
+  try {
+    const patientsData = apptWithDetails.patients as { full_name: string; email: string | null } | null
+    const profilesData = apptWithDetails.profiles as { full_name: string } | null
+
+    const emailResult = await sendConfirmationEmail({
+      to: patientsData?.email || "",
+      patientName: patientsData?.full_name || "Paciente",
+      appointmentDate: formattedDate,
+      appointmentTime: formattedTime,
+      dentistName: profilesData?.full_name || undefined,
+    })
+
+    if (logId) {
+      const status = emailResult.success ? "sent" : "failed"
+      const { error: updateError } = await supabase.rpc("update_communication_log_status", {
+        p_log_id: logId,
+        p_status: status,
+        ...(emailResult.success ? {} : { p_error_message: emailResult.error }),
+      })
+      if (updateError) {
+        console.error(`[email] Error al actualizar log a '${status}' para cita ${appointmentId}:`, updateError)
+      }
+    }
+  } catch (emailError: unknown) {
+    const errMessage = emailError instanceof Error ? emailError.message : "Error inesperado al enviar email"
+    if (logId) {
+      const { error: updateError } = await supabase.rpc("update_communication_log_status", {
+        p_log_id: logId,
+        p_status: "failed",
+        p_error_message: errMessage,
+      })
+      if (updateError) {
+        console.error(`[email] Error al actualizar log a 'failed' (catch) para cita ${appointmentId}:`, updateError)
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // 1. Obtener listado de citas con datos del paciente y odontólogo
 // ---------------------------------------------------------------------------
 export async function getAppointments() {
@@ -159,111 +255,11 @@ export async function createAppointment(input: AppointmentInput) {
     return { success: false, error: error.message }
   }
 
-  // Si el insert fue exitoso y el estado es confirmada
+  // Enviar email de confirmación si la cita se creó con status 'confirmada'
   if (input.status === "confirmada" && newAppt?.id) {
-    const id = newAppt.id
-    const { data: apptWithDetails } = await supabase
-      .from("appointments")
-      .select(`
-        starts_at,
-        patient_id,
-        patients (
-          full_name,
-          email
-        ),
-        profiles (
-          full_name
-        )
-      `)
-      .eq("id", id)
-      .single()
-
-    if (apptWithDetails) {
-      let formattedDate = ""
-      let formattedTime = ""
-      try {
-        const dateObj = new Date(apptWithDetails.starts_at)
-        formattedDate = dateObj.toLocaleDateString("es-CO", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-          timeZone: "UTC",
-        })
-        formattedTime = dateObj.toLocaleTimeString("es-CO", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-          timeZone: "UTC",
-        })
-      } catch {
-        formattedDate = apptWithDetails.starts_at
-      }
-
-      // Crear log de comunicación con status pending
-      const { data: logId, error: insertError } = await supabase.rpc("insert_communication_log", {
-        p_appointment_id: id,
-        p_patient_id: apptWithDetails.patient_id,
-        p_channel: "email",
-        p_event_type: "confirmation",
-      })
-
-      if (insertError) {
-        console.error(`Error al insertar log de comunicación para cita ${id}:`, insertError)
-      }
-
-      // Enviar correo envolviendo en try/catch independiente (se ejecuta siempre)
-      try {
-        const patientsData = apptWithDetails.patients as { full_name: string; email: string | null } | null
-        const profilesData = apptWithDetails.profiles as { full_name: string } | null
-
-        const recipientEmail = patientsData?.email || ""
-        const patientName = patientsData?.full_name || "Paciente"
-        const dentistName = profilesData?.full_name || undefined
-
-        const emailResult = await sendConfirmationEmail({
-          to: recipientEmail,
-          patientName,
-          appointmentDate: formattedDate,
-          appointmentTime: formattedTime,
-          dentistName,
-        })
-
-        // Solo actualizamos el estado si logId fue creado con éxito
-        if (logId) {
-          if (emailResult.success) {
-            const { error: updateError } = await supabase.rpc("update_communication_log_status", {
-              p_log_id: logId,
-              p_status: "sent",
-            })
-            if (updateError) {
-              console.error(`Error al actualizar estado del log de comunicación a 'sent' para cita ${id}:`, updateError)
-            }
-          } else {
-            const { error: updateError } = await supabase.rpc("update_communication_log_status", {
-              p_log_id: logId,
-              p_status: "failed",
-              p_error_message: emailResult.error,
-            })
-            if (updateError) {
-              console.error(`Error al actualizar estado del log de comunicación a 'failed' para cita ${id}:`, updateError)
-            }
-          }
-        }
-      } catch (emailError: unknown) {
-        const errMessage = emailError instanceof Error ? emailError.message : "Error inesperado al enviar email"
-        if (logId) {
-          const { error: updateError } = await supabase.rpc("update_communication_log_status", {
-            p_log_id: logId,
-            p_status: "failed",
-            p_error_message: errMessage,
-          })
-          if (updateError) {
-            console.error(`Error al actualizar estado del log de comunicación a 'failed' (en catch) para cita ${id}:`, updateError)
-          }
-        }
-      }
-    }
+    await _sendConfirmationIfNeeded(supabase, newAppt.id)
   }
+
 
   revalidatePath("/appointments")
   return { success: true }
@@ -317,109 +313,9 @@ export async function updateAppointment(id: string, input: Partial<AppointmentIn
     return { success: false, error: error.message }
   }
 
-  // 2. Si el update fue exitoso y es transición a confirmada
+  // Enviar email de confirmación si es transición a 'confirmada'
   if (isTransitionToConfirmed) {
-    const { data: apptWithDetails } = await supabase
-      .from("appointments")
-      .select(`
-        starts_at,
-        patient_id,
-        patients (
-          full_name,
-          email
-        ),
-        profiles (
-          full_name
-        )
-      `)
-      .eq("id", id)
-      .single()
-
-    if (apptWithDetails) {
-      let formattedDate = ""
-      let formattedTime = ""
-      try {
-        const dateObj = new Date(apptWithDetails.starts_at)
-        formattedDate = dateObj.toLocaleDateString("es-CO", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-          timeZone: "UTC",
-        })
-        formattedTime = dateObj.toLocaleTimeString("es-CO", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-          timeZone: "UTC",
-        })
-      } catch {
-        formattedDate = apptWithDetails.starts_at
-      }
-
-      // 3. Crear log de comunicación con status pending
-      const { data: logId, error: insertError } = await supabase.rpc("insert_communication_log", {
-        p_appointment_id: id,
-        p_patient_id: apptWithDetails.patient_id,
-        p_channel: "email",
-        p_event_type: "confirmation",
-      })
-
-      if (insertError) {
-        console.error(`Error al insertar log de comunicación para cita ${id}:`, insertError)
-      }
-
-      // 4. Enviar correo envolviendo en try/catch independiente (se ejecuta siempre)
-      try {
-        const patientsData = apptWithDetails.patients as { full_name: string; email: string | null } | null
-        const profilesData = apptWithDetails.profiles as { full_name: string } | null
-
-        const recipientEmail = patientsData?.email || ""
-        const patientName = patientsData?.full_name || "Paciente"
-        const dentistName = profilesData?.full_name || undefined
-
-        const emailResult = await sendConfirmationEmail({
-          to: recipientEmail,
-          patientName,
-          appointmentDate: formattedDate,
-          appointmentTime: formattedTime,
-          dentistName,
-        })
-
-        // 5. Actualizar estado de envío según resultado si logId fue creado con éxito
-        if (logId) {
-          if (emailResult.success) {
-            const { error: updateError } = await supabase.rpc("update_communication_log_status", {
-              p_log_id: logId,
-              p_status: "sent",
-            })
-            if (updateError) {
-              console.error(`Error al actualizar estado del log de comunicación a 'sent' para cita ${id}:`, updateError)
-            }
-          } else {
-            const { error: updateError } = await supabase.rpc("update_communication_log_status", {
-              p_log_id: logId,
-              p_status: "failed",
-              p_error_message: emailResult.error,
-            })
-            if (updateError) {
-              console.error(`Error al actualizar estado del log de comunicación a 'failed' para cita ${id}:`, updateError)
-            }
-          }
-        }
-      } catch (emailError: unknown) {
-        const errMessage = emailError instanceof Error ? emailError.message : "Error inesperado al enviar email"
-        if (logId) {
-          const { error: updateError } = await supabase.rpc("update_communication_log_status", {
-            p_log_id: logId,
-            p_status: "failed",
-            p_error_message: errMessage,
-          })
-          if (updateError) {
-            console.error(`Error al actualizar estado del log de comunicación a 'failed' (en catch) para cita ${id}:`, updateError)
-          }
-        }
-      }
-    }
+    await _sendConfirmationIfNeeded(supabase, id)
   }
 
   revalidatePath("/appointments")

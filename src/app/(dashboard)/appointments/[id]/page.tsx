@@ -79,15 +79,15 @@ function formatCurrency(amount: number) {
 export default async function AppointmentDetailPage({ params }: PageProps) {
   const { id } = await params
 
-  // Consulta de rol en tiempo real — mismo patrón que el layout del dashboard.
-  // No se reutiliza el valor del layout padre; se verifica de forma independiente
-  // para mantener el principio de nunca confiar en un rol cacheado o heredado.
-  const { role } = await getCurrentUserWithRole()
+  // — Fetch paralelo: rol, cita y pagos ────────────────────────────────────
+  // Las tres queries son independientes entre sí → Promise.all
+  const [{ role }, appointment, paymentsResult] = await Promise.all([
+    getCurrentUserWithRole(),
+    getAppointmentById(id),
+    getAppointmentPayments(id),
+  ])
+
   const isAdmin = role === "administrador"
-
-  const appointment = await getAppointmentById(id)
-
-  const paymentsResult = await getAppointmentPayments(id)
   const appointmentPayments = paymentsResult.success ? paymentsResult.data : []
 
   if (!appointment) {

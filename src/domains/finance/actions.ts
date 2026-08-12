@@ -81,22 +81,18 @@ export async function registerPatientPayment(
     return { success: false, error: "Un pago no debe contener un reversedPaymentId." }
   }
 
-  // 4. Retrieve patient name and appointment date
-  const { data: patient, error: patientError } = await supabase
-    .from("patients")
-    .select("full_name")
-    .eq("id", input.patientId)
-    .single()
+  // Validación paralela: paciente y cita son independientes entre sí
+  const [
+    { data: patient, error: patientError },
+    { data: appointment, error: appointmentError },
+  ] = await Promise.all([
+    supabase.from("patients").select("full_name").eq("id", input.patientId).single(),
+    supabase.from("appointments").select("starts_at").eq("id", input.appointmentId).single(),
+  ])
 
   if (patientError || !patient) {
     return { success: false, error: "El paciente seleccionado no existe." }
   }
-
-  const { data: appointment, error: appointmentError } = await supabase
-    .from("appointments")
-    .select("starts_at")
-    .eq("id", input.appointmentId)
-    .single()
 
   if (appointmentError || !appointment) {
     return { success: false, error: "La cita seleccionada no existe." }
@@ -470,7 +466,7 @@ export async function getExecutiveFinancialOverview(): Promise<ActionResult<Exec
 
   const { activeBranchId } = await resolveActiveBranch(user.id, role || "")
 
-  // 1. Ingresos y pagos
+  // Las 3 queries son independientes → Promise.all
   let paymentsQuery = supabase
     .from("patient_payments")
     .select("id, amount, type, created_at, branch_id, appointment_id")
@@ -478,7 +474,31 @@ export async function getExecutiveFinancialOverview(): Promise<ActionResult<Exec
   if (activeBranchId && activeBranchId !== ALL_BRANCHES_VALUE) {
     paymentsQuery = paymentsQuery.eq("branch_id", activeBranchId)
   }
-  const { data: paymentsData, error: paymentsError } = await paymentsQuery
+
+  let movementsQuery = supabase
+    .from("inventory_movements")
+    .select("quantity, type, created_at, branch_id, inventory_products(cost_price)")
+    .eq("type", "entrada")
+
+  if (activeBranchId && activeBranchId !== ALL_BRANCHES_VALUE) {
+    movementsQuery = movementsQuery.eq("branch_id", activeBranchId)
+  }
+
+  let appointmentsQuery = supabase
+    .from("appointments")
+    .select("id, amount, branch_id, status")
+    .not("amount", "is", null)
+    .neq("status", "cancelada")
+
+  if (activeBranchId && activeBranchId !== ALL_BRANCHES_VALUE) {
+    appointmentsQuery = appointmentsQuery.eq("branch_id", activeBranchId)
+  }
+
+  const [
+    { data: paymentsData, error: paymentsError },
+    { data: movementsData },
+    { data: appointmentsData },
+  ] = await Promise.all([paymentsQuery, movementsQuery, appointmentsQuery])
 
   if (paymentsError) {
     return { success: false, error: paymentsError.message }
@@ -488,6 +508,7 @@ export async function getExecutiveFinancialOverview(): Promise<ActionResult<Exec
   const currentMonth = now.getMonth()
   const currentYear = now.getFullYear()
 
+  // — Calcular métricas de ingresos ────────────────────────────────────────
   let totalRevenue = 0
   let monthlyRevenue = 0
   let totalPaymentsCount = 0
@@ -509,17 +530,7 @@ export async function getExecutiveFinancialOverview(): Promise<ActionResult<Exec
     }
   }
 
-  // 2. Gastos en compras y entradas de inventario
-  let movementsQuery = supabase
-    .from("inventory_movements")
-    .select("quantity, type, created_at, branch_id, inventory_products(cost_price)")
-    .eq("type", "entrada")
-
-  if (activeBranchId && activeBranchId !== ALL_BRANCHES_VALUE) {
-    movementsQuery = movementsQuery.eq("branch_id", activeBranchId)
-  }
-  const { data: movementsData } = await movementsQuery
-
+  // — Calcular métricas de gastos ──────────────────────────────────────────
   let totalExpenses = 0
   let monthlyExpenses = 0
 
@@ -535,18 +546,7 @@ export async function getExecutiveFinancialOverview(): Promise<ActionResult<Exec
     }
   }
 
-  // 3. Cuentas por Cobrar (Saldos pendientes en Citas)
-  let appointmentsQuery = supabase
-    .from("appointments")
-    .select("id, amount, branch_id, status")
-    .not("amount", "is", null)
-    .neq("status", "cancelada")
-
-  if (activeBranchId && activeBranchId !== ALL_BRANCHES_VALUE) {
-    appointmentsQuery = appointmentsQuery.eq("branch_id", activeBranchId)
-  }
-  const { data: appointmentsData } = await appointmentsQuery
-
+  // — Calcular cuentas por cobrar ──────────────────────────────────────────
   let totalAccountsReceivable = 0
   let pendingAppointmentsCount = 0
 

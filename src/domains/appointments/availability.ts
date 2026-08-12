@@ -43,7 +43,17 @@ export function getAvailableSlots(
     (app) => app.status !== "cancelada" && app.status !== "no_asistio"
   );
 
-  const pad = (num: number) => num.toString().padStart(2, "0");
+  // Pre-calcular timestamps de citas activas en ms UNA sola vez
+  // (evita re-parsear las mismas fechas O(Slots × Citas) veces en el bucle)
+  const activeAppointmentTimes = activeAppointments.map((app) => {
+    const appType = (app.appointment_type || "control") as AppointmentType
+    const bufferMs = getBufferTimeForType(appType) * 60 * 1000
+    const appStartMs = new Date(app.starts_at).getTime()
+    const appEndMs = appStartMs + app.duration_minutes * 60 * 1000 + bufferMs
+    return { appStartMs, appEndMs }
+  })
+
+  const pad = (num: number) => num.toString().padStart(2, "0")
 
   for (let currentMin = startMin; currentMin < endMin; currentMin += SLOT_DURATION_MINUTES) {
     const slotEndMin = currentMin + candidateDuration;
@@ -57,15 +67,10 @@ export function getAvailableSlots(
     const slotStartMs = new Date(slotStartStr).getTime();
     const slotEndMs = slotStartMs + candidateDuration * 60 * 1000;
 
-    // Validar solapamiento: (slotStart < appEnd + buffer) AND (appStart < slotEnd)
-    const hasOverlap = activeAppointments.some((app) => {
-      const appStartMs = new Date(app.starts_at).getTime();
-      const appType = (app.appointment_type || 'control') as AppointmentType;
-      const bufferMs = getBufferTimeForType(appType) * 60 * 1000;
-      const appEndMs = appStartMs + app.duration_minutes * 60 * 1000 + bufferMs;
-
-      return slotStartMs < appEndMs && appStartMs < slotEndMs;
-    });
+    // Validar solapamiento usando timestamps pre-calculados
+    const hasOverlap = activeAppointmentTimes.some(({ appStartMs, appEndMs }) =>
+      slotStartMs < appEndMs && appStartMs < slotEndMs
+    );
 
     if (!hasOverlap) {
       slots.push({

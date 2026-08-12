@@ -57,23 +57,27 @@ export default async function PatientDetailPage({ params }: PageProps) {
     )
   }
 
-  // — Odontograma ───────────────────────────────────────────────────────────
-  const odontogramResult = await getOdontogramByPatient(id)
+  // — Fetch paralelo: odontograma, rol, documentos e imágenes ─────────────
+  // Todas estas queries son independientes entre sí → Promise.all
+  const [
+    odontogramResult,
+    { role },
+    documentsResult,
+    imagesResult,
+  ] = await Promise.all([
+    getOdontogramByPatient(id),
+    getCurrentUserWithRole(),
+    getPatientDocuments(id),
+    getPatientImages(id),
+  ])
+
   const records: OdontogramRecord[] = odontogramResult.success && odontogramResult.data
     ? (odontogramResult.data as OdontogramRecord[])
     : []
 
-  // — Rol del usuario actual (mismo patrón que dashboard layout) ────────────
-  const { role } = await getCurrentUserWithRole()
-
   const canDelete = role === "administrador"
 
-  // — Documentos del paciente ───────────────────────────────────────────────
-  const documentsResult = await getPatientDocuments(id)
   const initialDocuments = documentsResult.success ? documentsResult.data : []
-
-  // — Imágenes del paciente ─────────────────────────────────────────────────
-  const imagesResult = await getPatientImages(id)
   const initialImages = imagesResult.success ? imagesResult.data : []
 
   // — Server Action wrappers inline ─────────────────────────────────────────

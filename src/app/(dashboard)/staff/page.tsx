@@ -20,9 +20,11 @@ export default async function StaffPage() {
     redirect("/")
   }
 
-  // 3. Obtener listado de miembros del personal y sucursales
-  const staff = await getStaffMembers()
-  const branches = await getActiveBranches()
+  // Fetch paralelo: staff y sucursales son independientes → Promise.all
+  const [staff, branches] = await Promise.all([
+    getStaffMembers(),
+    getActiveBranches(),
+  ])
 
   return (
     <div className="flex flex-col gap-6 max-w-5xl mx-auto">

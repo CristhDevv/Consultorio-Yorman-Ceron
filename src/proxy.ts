@@ -35,13 +35,16 @@ export default async function proxy(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/login") ||
     request.nextUrl.pathname.startsWith("/register")
 
-  const isProtectedRoute =
-    request.nextUrl.pathname.startsWith("/patients") ||
-    request.nextUrl.pathname.startsWith("/portal") ||
-    request.nextUrl.pathname.startsWith("/appointments")
+  // Rutas públicas explícitas — todo lo demás requiere sesión activa.
+  // Al invertir la lógica evitamos tener que agregar manualmente cada nueva ruta
+  // del dashboard a una lista de rutas protegidas.
+  const isPublicRoute =
+    request.nextUrl.pathname.startsWith("/login") ||
+    request.nextUrl.pathname.startsWith("/register") ||
+    request.nextUrl.pathname.startsWith("/api/auth")
 
-  // Si no hay usuario y está en una ruta protegida
-  if (!user && isProtectedRoute) {
+  // Si no hay usuario y no es ruta pública → redirigir a login
+  if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
     return NextResponse.redirect(url)
