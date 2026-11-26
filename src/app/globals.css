@@ -127,6 +127,7 @@
 .sidebar-layout {
   display: flex;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 .sidebar-nav {
@@ -147,6 +148,8 @@
 .sidebar-content {
   margin-left: 260px;
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
   min-height: 100vh;
   background: var(--background);
 }

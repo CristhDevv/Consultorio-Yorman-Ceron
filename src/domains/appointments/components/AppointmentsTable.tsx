@@ -252,11 +252,12 @@ export default function AppointmentsTable({ initialAppointments }: AppointmentsT
               <span>Exportar CSV</span>
             </Button>
 
-            <Link href="/appointments/new" className="w-full sm:w-auto shrink-0">
-              <Button className="bg-primary hover:bg-primary/90 text-white w-full sm:w-auto font-bold text-xs shadow-xs rounded-xl flex items-center gap-1.5">
-                <PlusCircle className="w-4 h-4" />
-                <span>Nueva Cita</span>
-              </Button>
+            <Link
+              href="/appointments/new"
+              className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary/90 text-white font-bold text-xs shadow-xs rounded-xl px-4 py-2 transition-colors"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Nueva Cita</span>
             </Link>
           </div>
         </div>

@@ -49,7 +49,7 @@ export default function OnboardingTour() {
       colorClass: "bg-teal-50 text-teal-600 border-teal-100",
     },
     {
-      title: "🏢 Paso 1: Selecciona tu Sucursal",
+      title: "🏢 Selecciona tu Sucursal",
       subtitle: "Toda la información se filtra según tu sede activa.",
       content: (
         <div className="space-y-4">
@@ -69,7 +69,7 @@ export default function OnboardingTour() {
       colorClass: "bg-blue-50 text-blue-600 border-blue-100",
     },
     {
-      title: "👤 Paso 2: Directorio Clínico de Pacientes",
+      title: "👤 Directorio Clínico de Pacientes",
       subtitle: "Registra expedientes con alergias y radiografías.",
       content: (
         <div className="space-y-4">
@@ -85,7 +85,7 @@ export default function OnboardingTour() {
       colorClass: "bg-violet-50 text-violet-600 border-violet-100",
     },
     {
-      title: "📅 Paso 3: Agenda de Citas Inteligente",
+      title: "📅 Agenda de Citas Inteligente",
       subtitle: "Reserva turnos evitando cruces de horarios.",
       content: (
         <div className="space-y-4">
@@ -104,7 +104,7 @@ export default function OnboardingTour() {
       colorClass: "bg-pink-50 text-pink-600 border-pink-100",
     },
     {
-      title: "💰 Paso 4: Finanzas y Suministros",
+      title: "💰 Finanzas y Suministros",
       subtitle: "Caja registradora de abonos y stock mínimo de seguridad.",
       content: (
         <div className="space-y-4">

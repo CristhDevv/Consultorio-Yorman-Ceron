@@ -225,7 +225,7 @@ function Sidebar({
               {fullName?.charAt(0)?.toUpperCase() ?? "U"}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-[#1E293B] truncate">{fullName ?? "Usuario"}</p>
+              <p className="text-xs font-bold text-[#1E293B] truncate">{fullName?.trim() || "Usuario"}</p>
               <span className="inline-block text-[10px] font-semibold text-teal-700 bg-teal-50 px-1.5 py-0.2 rounded capitalize">
                 {role ?? "Usuario"}
               </span>

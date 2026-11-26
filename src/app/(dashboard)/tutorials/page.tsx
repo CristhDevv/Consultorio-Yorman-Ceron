@@ -153,8 +153,8 @@ export default function TutorialsPage() {
         </p>
       </div>
 
-      {/* ─── Botones de Categorías (Sin scroll horizontal - Grid adaptable) ─── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+      {/* ─── Botones de Categorías (Sin truncamiento) ─── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
         {GUIDES.map((guide) => {
           const Icon = guide.icon
           const isSelected = selectedGuideId === guide.id
@@ -169,7 +169,7 @@ export default function TutorialsPage() {
               }`}
             >
               <Icon className="w-5 h-5 shrink-0" />
-              <span className="text-[10px] sm:text-xs leading-tight truncate w-full">
+              <span className="text-[11px] leading-tight w-full text-center">
                 {guide.title.split(". ")[1] || guide.title}
               </span>
             </button>

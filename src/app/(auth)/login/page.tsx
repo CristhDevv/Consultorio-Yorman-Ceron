@@ -26,7 +26,10 @@ export default function LoginPage() {
       router.push("/")
       router.refresh()
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Credenciales inválidas. Verifica tu correo y contraseña."
+      const rawMessage = err instanceof Error ? err.message : ""
+      const message = rawMessage.toLowerCase().includes("invalid login credentials")
+        ? "Correo o contraseña incorrectos. Verifica tus datos e intenta nuevamente."
+        : rawMessage || "Credenciales inválidas. Verifica tu correo y contraseña."
       setError(message)
     } finally {
       setLoading(false)

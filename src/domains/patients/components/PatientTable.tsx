@@ -121,7 +121,7 @@ export default function PatientTable({ initialPatients }: PatientTableProps) {
       </div>
 
       {/* Tabla de Pacientes */}
-      <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white border border-border rounded-2xl overflow-x-auto shadow-xs">
         <Table>
           <TableHeader className="bg-slate-50/70 border-b border-border">
             <TableRow className="border-b border-border hover:bg-transparent">

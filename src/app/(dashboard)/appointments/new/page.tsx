@@ -27,7 +27,7 @@ export default async function NewAppointmentPage({ searchParams }: PageProps) {
   const { data: dentistsData, error } = await supabase
     .from("profiles")
     .select("id, full_name")
-    .eq("role", "odontologo")
+    .in("role", ["odontologo", "administrador"])
     .order("full_name")
 
   if (error) {

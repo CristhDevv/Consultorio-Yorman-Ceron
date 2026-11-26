@@ -34,7 +34,7 @@ export default async function DashboardPage() {
   }
 
   const isAdmin = role === "administrador"
-  const firstName = profile?.full_name?.split(" ")[0] ?? "Doctor(a)"
+  const firstName = profile?.full_name?.trim().split(" ")[0] || "Doctor(a)"
 
   // — Sincronización de Sucursal Activa ───────────────────────────────────────
   const { activeBranchId } = await resolveActiveBranch(user.id, role || "")
