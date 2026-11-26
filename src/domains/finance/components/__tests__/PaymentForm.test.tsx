@@ -74,7 +74,6 @@ describe("PaymentForm Component", () => {
     const amountInput = document.getElementById("payment-amount") as HTMLInputElement
     fireEvent.change(amountInput, { target: { value: "100" } })
 
-    const reversoSubmitButton = screen.getByRole("button", { name: /EFECTUAR REVERSO/i })
     fireEvent.submit(form)
     
     await waitFor(() => {
@@ -85,7 +84,7 @@ describe("PaymentForm Component", () => {
 
   it("4. envío exitoso llama a registerPatientPayment, limpia campos y muestra banner de confirmación", async () => {
     const mockSuccessResponse = {
-      success: true,
+      success: true as const,
       data: {
         paymentId: "pay-new-uuid",
         patientName: "Carlos Gómez",
@@ -135,7 +134,7 @@ describe("PaymentForm Component", () => {
 
   it("5. envío fallido por saldo insuficiente muestra banner de error exponiendo el availableBalance", async () => {
     const mockErrorResponse = {
-      success: false,
+      success: false as const,
       error: "El monto del pago excede el saldo pendiente disponible.",
       availableBalance: 80000,
     }
@@ -186,7 +185,7 @@ describe("PaymentForm Component", () => {
     })
 
     const mockSuccessResponse = {
-      success: true,
+      success: true as const,
       data: {
         paymentId: "pay-new-reverso-uuid",
         patientName: "Carlos Gómez",

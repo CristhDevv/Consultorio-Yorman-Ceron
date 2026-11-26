@@ -7,6 +7,7 @@ import {
   CommunicationLogInput,
   UpdateCommunicationStatusInput,
 } from "./types"
+import { sendConfirmationEmail } from "./email"
 
 export type ActionResult<T = null> =
   | { success: true; data: T }
@@ -279,5 +280,106 @@ export async function getPatientsWithCommunicationLogs(): Promise<
   }))
 
   return { success: true, data: resultList }
+}
+
+/**
+ * Reintenta el envío de un correo de confirmación para un log con estado 'failed' o 'pending'.
+ * Requiere sesión activa y rol de administrador.
+ */
+export async function retryCommunicationLog(
+  logId: string
+): Promise<ActionResult<{ status: "sent" | "failed" }>> {
+  const supabase = await createClient()
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser()
+
+  if (authError || !user) {
+    return { success: false, error: "No hay sesión activa. Por favor inicia sesión." }
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single()
+
+  if (profileError || !profile || profile.role !== "administrador") {
+    return {
+      success: false,
+      error: "Acceso denegado. Solo los administradores pueden reintentar envíos.",
+    }
+  }
+
+  const { data: logRow, error: logError } = await supabase
+    .from("communication_logs")
+    .select("id, appointment_id")
+    .eq("id", logId)
+    .single()
+
+  if (logError || !logRow) {
+    return { success: false, error: "El registro de comunicación no existe." }
+  }
+
+  const { data: appt, error: apptError } = await supabase
+    .from("appointments")
+    .select(`
+      starts_at,
+      patients (
+        full_name,
+        email
+      ),
+      profiles (
+        full_name
+      )
+    `)
+    .eq("id", logRow.appointment_id)
+    .single()
+
+  if (apptError || !appt) {
+    return { success: false, error: "No se pudo obtener la cita asociada al registro." }
+  }
+
+  const patientData = appt.patients as unknown as { full_name: string; email: string | null } | null
+  const dentistData = appt.profiles as unknown as { full_name: string } | null
+
+  const dateObj = new Date(appt.starts_at)
+  const formattedDate = dateObj.toLocaleDateString("es-CO", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+  const formattedTime = dateObj.toLocaleTimeString("es-CO", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "UTC",
+  })
+
+  const emailRes = await sendConfirmationEmail({
+    to: patientData?.email || "",
+    patientName: patientData?.full_name || "Paciente",
+    appointmentDate: formattedDate,
+    appointmentTime: formattedTime,
+    dentistName: dentistData?.full_name || undefined,
+  })
+
+  const newStatus = emailRes.success ? "sent" : "failed"
+  await supabase.rpc("update_communication_log_status", {
+    p_log_id: logId,
+    p_status: newStatus,
+    ...(emailRes.success ? {} : { p_error_message: emailRes.error }),
+  })
+
+  revalidatePath("/communications")
+
+  if (!emailRes.success) {
+    return { success: false, error: emailRes.error || "No se pudo reenviar el correo." }
+  }
+
+  return { success: true, data: { status: "sent" } }
 }
 

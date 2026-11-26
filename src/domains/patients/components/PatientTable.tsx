@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table"
 import { Input } from "@/shared/components/ui/input"
 import { Button } from "@/shared/components/ui/button"
-import { Search, X, Users, PlusCircle, AlertTriangle, ShieldAlert } from "lucide-react"
+import { Search, X, Users, PlusCircle, AlertTriangle } from "lucide-react"
 
 interface Patient {
   id: string

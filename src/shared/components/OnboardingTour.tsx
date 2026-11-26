@@ -21,7 +21,8 @@ export default function OnboardingTour() {
     // Verificar si el tour ya fue completado
     const completed = localStorage.getItem("yorman_ceron_onboarding_completed")
     if (completed !== "true") {
-      setIsOpen(true)
+      const timer = setTimeout(() => setIsOpen(true), 0)
+      return () => clearTimeout(timer)
     }
   }, [])
 
@@ -56,7 +57,7 @@ export default function OnboardingTour() {
             En la <strong>barra lateral izquierda</strong>, justo debajo del logotipo principal, encontrarás el selector de sucursal.
           </p>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Asegúrate de tener la sede correcta activa para registrar pacientes, citas e insumos. Si tienes el rol de Administrador, puedes seleccionar <em>"Todas las sucursales"</em> para ver reportes financieros globales.
+            Asegúrate de tener la sede correcta activa para registrar pacientes, citas e insumos. Si tienes el rol de Administrador, puedes seleccionar <em>&quot;Todas las sucursales&quot;</em> para ver reportes financieros globales.
           </p>
           <div className="flex items-center gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />

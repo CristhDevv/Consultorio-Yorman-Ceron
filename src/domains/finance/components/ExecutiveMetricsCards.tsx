@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { DollarSign, TrendingUp, TrendingDown, ShoppingBag, Clock, Percent } from "lucide-react"
+import { DollarSign, TrendingUp, TrendingDown, ShoppingBag, Clock } from "lucide-react"
 import { ExecutiveFinancialOverview } from "../actions"
 
 interface ExecutiveMetricsCardsProps {

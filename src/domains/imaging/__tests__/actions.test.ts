@@ -35,7 +35,13 @@ interface MockSupabase {
 
 const IMAGE_ID = 'img-uuid-123';
 const PATIENT_ID = 'patient-uuid-456';
-const AUTHENTICATED_USER = { id: 'user-admin-001' };
+const AUTHENTICATED_USER = {
+  id: 'user-admin-001',
+  app_metadata: {},
+  user_metadata: {},
+  aud: 'authenticated',
+  created_at: '2026-01-01T00:00:00Z',
+};
 
 describe('Imaging Actions', () => {
   let mockSupabase: MockSupabase;
@@ -79,7 +85,11 @@ describe('Imaging Actions', () => {
       role: 'administrador',
     });
 
-    vi.mocked(resolveActiveBranch).mockResolvedValue({ activeBranchId: 'branch-test-uuid' });
+    vi.mocked(resolveActiveBranch).mockResolvedValue({
+      status: 'success',
+      activeBranchId: 'branch-test-uuid',
+      shouldSync: false,
+    });
   });
 
   describe('uploadPatientImage', () => {

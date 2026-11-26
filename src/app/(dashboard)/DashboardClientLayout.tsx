@@ -19,10 +19,10 @@ import {
   BookOpen,
   Search,
   PlusCircle,
-  Sparkles,
 } from "lucide-react"
 import { BranchInfo, ALL_BRANCHES_VALUE } from "@/domains/branches/constants"
 import { setActiveBranchCookie } from "@/domains/branches/actions"
+import { getPatients } from "@/domains/patients/actions"
 
 interface NavItem {
   href: string
@@ -267,6 +267,10 @@ export default function DashboardClientLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
+  const [patientResults, setPatientResults] = useState<
+    Array<{ id: string; full_name: string; document_id: string; phone: string | null }>
+  >([])
+  const [searchingPatients, setSearchingPatients] = useState(false)
   const router = useRouter()
 
   useEffect(() => {
@@ -274,6 +278,38 @@ export default function DashboardClientLayout({
       setActiveBranchCookie(activeBranchId)
     }
   }, [shouldSync, activeBranchId])
+
+  // Live patient search inside ⌘K modal
+  useEffect(() => {
+    const trimmed = searchQuery.trim()
+    if (!searchOpen || trimmed.length < 2) {
+      return
+    }
+
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      setSearchingPatients(true)
+      try {
+        const res = await getPatients(trimmed)
+        if (!cancelled) {
+          setPatientResults(res.slice(0, 5))
+        }
+      } catch {
+        if (!cancelled) {
+          setPatientResults([])
+        }
+      } finally {
+        if (!cancelled) {
+          setSearchingPatients(false)
+        }
+      }
+    }, 220)
+
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [searchOpen, searchQuery])
 
   // Keyboard shortcut ⌘K / Ctrl+K
   useEffect(() => {
@@ -294,23 +330,25 @@ export default function DashboardClientLayout({
     router.refresh()
   }
 
-  // Quick navigation items for global search dialog
+  // Quick navigation items for global search dialog (filtered by user role)
   const allLinks = [
-    { label: "Panel de Inicio", href: "/", icon: LayoutDashboard, category: "Navegación" },
-    { label: "Directorio de Pacientes", href: "/patients", icon: Users, category: "Navegación" },
-    { label: "Registrar Nuevo Paciente", href: "/patients/new", icon: PlusCircle, category: "Acción Rápida" },
-    { label: "Agenda de Citas", href: "/appointments", icon: CalendarDays, category: "Navegación" },
-    { label: "Agendar Nueva Cita", href: "/appointments/new", icon: PlusCircle, category: "Acción Rápida" },
-    { label: "Panel Financiero y Cobros", href: "/finance", icon: DollarSign, category: "Navegación" },
-    { label: "Catálogo de Inventario", href: "/inventory", icon: Package, category: "Navegación" },
-    { label: "Personal Clínico", href: "/staff", icon: Stethoscope, category: "Navegación" },
-    { label: "Reportes Financieros", href: "/reports", icon: BarChart3, category: "Navegación" },
-    { label: "Historial de Comunicaciones", href: "/communications", icon: MessageSquare, category: "Navegación" },
-    { label: "Papelera de Reciclaje", href: "/trash", icon: Trash2, category: "Sistema" },
+    { label: "Panel de Inicio", href: "/", icon: LayoutDashboard, category: "Navegación", roles: ["administrador", "odontologo"] },
+    { label: "Directorio de Pacientes", href: "/patients", icon: Users, category: "Navegación", roles: ["administrador", "odontologo"] },
+    { label: "Registrar Nuevo Paciente", href: "/patients/new", icon: PlusCircle, category: "Acción Rápida", roles: ["administrador", "odontologo"] },
+    { label: "Agenda de Citas", href: "/appointments", icon: CalendarDays, category: "Navegación", roles: ["administrador", "odontologo"] },
+    { label: "Agendar Nueva Cita", href: "/appointments/new", icon: PlusCircle, category: "Acción Rápida", roles: ["administrador", "odontologo"] },
+    { label: "Panel Financiero y Cobros", href: "/finance", icon: DollarSign, category: "Navegación", roles: ["administrador", "odontologo"] },
+    { label: "Catálogo de Inventario", href: "/inventory", icon: Package, category: "Navegación", roles: ["administrador"] },
+    { label: "Personal Clínico", href: "/staff", icon: Stethoscope, category: "Navegación", roles: ["administrador"] },
+    { label: "Reportes Financieros", href: "/reports", icon: BarChart3, category: "Navegación", roles: ["administrador"] },
+    { label: "Historial de Comunicaciones", href: "/communications", icon: MessageSquare, category: "Navegación", roles: ["administrador"] },
+    { label: "Papelera de Reciclaje", href: "/trash", icon: Trash2, category: "Sistema", roles: ["administrador"] },
   ]
 
-  const filteredLinks = allLinks.filter((item) =>
-    item.label.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredLinks = allLinks.filter(
+    (item) =>
+      item.roles.includes(role ?? "") &&
+      item.label.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
   return (
@@ -398,13 +436,81 @@ export default function DashboardClientLayout({
                 </button>
               </div>
 
-              <div className="max-h-80 overflow-y-auto p-2">
-                {filteredLinks.length === 0 ? (
+              <div className="max-h-96 overflow-y-auto p-2 space-y-3">
+                {/* Resultados de Pacientes en Vivo */}
+                {searchQuery.trim().length >= 2 && (
+                  <div className="space-y-1">
+                    <p className="px-3 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
+                      Pacientes ({searchingPatients ? "buscando..." : patientResults.length})
+                    </p>
+                    {!searchingPatients && patientResults.length === 0 ? (
+                      <p className="px-3 py-2 text-xs text-[#94A3B8]">
+                        Sin pacientes que coincidan con &quot;{searchQuery.trim()}&quot;.
+                      </p>
+                    ) : (
+                      patientResults.map((p) => (
+                        <div
+                          key={p.id}
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-teal-50/60 transition-colors"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchOpen(false)
+                              router.push(`/patients/${p.id}`)
+                            }}
+                            className="flex items-center gap-3 text-left flex-1 min-w-0 cursor-pointer"
+                          >
+                            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200 shrink-0 font-bold text-xs">
+                              {p.full_name.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#1E293B] truncate">
+                                {p.full_name}
+                              </p>
+                              <p className="text-[10px] text-[#64748B] font-mono truncate">
+                                Doc: {p.document_id} {p.phone ? `· Tel: ${p.phone}` : ""}
+                              </p>
+                            </div>
+                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearchOpen(false)
+                                router.push(`/appointments/new?patientId=${p.id}`)
+                              }}
+                              className="text-[10px] font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2 py-1 rounded-lg cursor-pointer"
+                            >
+                              + Cita
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearchOpen(false)
+                                router.push(`/patients/${p.id}`)
+                              }}
+                              className="text-[10px] font-mono text-[#64748B] hover:text-primary px-1.5 py-1 cursor-pointer"
+                            >
+                              Ficha →
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {/* Accesos y Navegación */}
+                {filteredLinks.length === 0 && searchQuery.trim().length < 2 ? (
                   <div className="py-8 text-center text-xs text-[#94A3B8]">
                     No se encontraron accesos que coincidan con la búsqueda.
                   </div>
-                ) : (
+                ) : filteredLinks.length > 0 ? (
                   <div className="space-y-1">
+                    <p className="px-3 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
+                      Módulos y Acciones Rápidas
+                    </p>
                     {filteredLinks.map((item) => {
                       const Icon = item.icon
                       return (
@@ -434,7 +540,7 @@ export default function DashboardClientLayout({
                       )
                     })}
                   </div>
-                )}
+                ) : null}
               </div>
 
               <div className="px-4 py-2 bg-slate-50 border-t border-border flex items-center justify-between text-[11px] text-[#94A3B8]">

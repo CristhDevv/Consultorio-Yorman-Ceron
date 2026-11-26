@@ -1,7 +1,11 @@
 import React from "react"
 import { redirect } from "next/navigation"
 import { getCurrentUserWithRole } from "@/shared/lib/supabase/auth"
-import { getCommunicationLogs, getPatientsWithCommunicationLogs } from "@/domains/communications/actions"
+import {
+  getCommunicationLogs,
+  getPatientsWithCommunicationLogs,
+  retryCommunicationLog,
+} from "@/domains/communications/actions"
 import CommunicationLogsDashboard from "@/domains/communications/components/CommunicationLogsDashboard"
 
 export const metadata = {
@@ -31,6 +35,11 @@ export default async function CommunicationsPage() {
     return getPatientsWithCommunicationLogs()
   }
 
+  async function handleRetryLog(logId: string) {
+    "use server"
+    return retryCommunicationLog(logId)
+  }
+
   return (
     <div className="flex flex-col gap-6 max-w-5xl mx-auto">
       <div>
@@ -43,6 +52,7 @@ export default async function CommunicationsPage() {
       <CommunicationLogsDashboard
         onFetchLogs={handleFetchLogs}
         onFetchPatients={handleFetchPatients}
+        onRetryLog={handleRetryLog}
       />
     </div>
   )

@@ -126,7 +126,7 @@ describe('PatientImaging Component', () => {
     fireEvent.click(screen.getByRole('button', { name: /Eliminar/i }));
 
     // Click confirm/delete button in dialog
-    const confirmBtn = screen.getByRole('button', { name: 'Eliminar', id: 'btn-confirmar-eliminacion-imagen' });
+    const confirmBtn = document.getElementById('btn-confirmar-eliminacion-imagen')!;
     fireEvent.click(confirmBtn);
 
     await waitFor(() => {

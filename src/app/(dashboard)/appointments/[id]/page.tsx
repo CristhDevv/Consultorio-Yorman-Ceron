@@ -7,6 +7,8 @@ import PaymentForm from "@/domains/finance/components/PaymentForm"
 import { getAppointmentPayments } from "@/domains/finance/actions"
 import { Button } from "@/shared/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card"
+import { buildWhatsAppReminderUrl } from "@/shared/lib/export"
+import { MessageCircle } from "lucide-react"
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -112,6 +114,16 @@ export default async function AppointmentDetailPage({ params }: PageProps) {
     )
   }
 
+  const patientPhone = (appointment.patients as { phone?: string | null } | null)?.phone
+  const waReminderUrl = buildWhatsAppReminderUrl({
+    phone: patientPhone,
+    patientName: appointment.patients?.full_name || "Paciente",
+    startsAtIso: appointment.starts_at,
+    dentistName: appointment.profiles?.full_name,
+    branchName: appointment.branches?.name,
+    reason: appointment.reason,
+  })
+
   return (
     <div className="flex flex-col gap-6 max-w-3xl mx-auto">
       {/* Header con botón Volver y Editar */}
@@ -126,11 +138,24 @@ export default async function AppointmentDetailPage({ params }: PageProps) {
           </h1>
         </div>
 
-        <Link href={`/appointments/${appointment.id}/edit`}>
-          <Button className="bg-white hover:bg-muted text-foreground border border-border font-semibold shadow-xs">
-            Editar Cita Completa
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {waReminderUrl && (
+            <a
+              href={waReminderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-xs transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Recordatorio WhatsApp</span>
+            </a>
+          )}
+          <Link href={`/appointments/${appointment.id}/edit`}>
+            <Button className="bg-white hover:bg-muted text-foreground border border-border font-semibold shadow-xs">
+              Editar Cita Completa
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-col gap-6">

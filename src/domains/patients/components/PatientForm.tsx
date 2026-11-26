@@ -21,7 +21,6 @@ import {
   Save,
   ArrowLeft,
   Stethoscope,
-  CheckCircle,
   Loader2,
   AlertCircle,
 } from "lucide-react"

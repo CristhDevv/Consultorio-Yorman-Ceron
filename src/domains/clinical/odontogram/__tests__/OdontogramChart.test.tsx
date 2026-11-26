@@ -114,4 +114,22 @@ describe('OdontogramChart Component', () => {
       expect(mockOnDeleteRecord).toHaveBeenCalledWith('rec-1');
     });
   });
+
+  it('6. allows switching to pediatric dentition (quadrants 5-8) and selecting deciduous teeth', () => {
+    render(<OdontogramChart onSelectionSubmit={mockOnSelectionSubmit} />);
+
+    const pediatricBtn = screen.getByRole('button', { name: /Pediátrico \(20\)/i });
+    fireEvent.click(pediatricBtn);
+
+    // Default pediatric tooth becomes 51
+    expect(
+      screen.getByRole('heading', { name: /Incisivo Central Temporal Superior Derecho/i })
+    ).toBeInTheDocument();
+
+    // Click pediatric tooth 61
+    fireEvent.click(screen.getByText('61'));
+    expect(
+      screen.getByRole('heading', { name: /Incisivo Central Temporal Superior Izquierdo/i })
+    ).toBeInTheDocument();
+  });
 });

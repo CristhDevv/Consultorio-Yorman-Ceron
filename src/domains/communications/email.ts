@@ -22,8 +22,17 @@ export interface SendEmailInput {
 }
 
 export type EmailSendResult =
-  | { success: true; messageId: string }
-  | { success: false; error: string }
+  | { success: true; messageId: string; error?: undefined }
+  | { success: false; error: string; messageId?: undefined }
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+}
 
 /**
  * Sends a premium confirmation email to a patient using Resend.
@@ -38,6 +47,11 @@ export async function sendConfirmationEmail(
     }
 
     const resendClient = getResendClient()
+
+    const safePatientName = escapeHtml(input.patientName)
+    const safeDate = escapeHtml(input.appointmentDate)
+    const safeTime = escapeHtml(input.appointmentTime)
+    const safeDentistName = input.dentistName ? escapeHtml(input.dentistName) : ""
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -132,22 +146,22 @@ export async function sendConfirmationEmail(
             <p>Dr. Yorman Cerón</p>
           </div>
           <div class="content">
-            <div class="greeting">¡Hola, ${input.patientName}!</div>
+            <div class="greeting">¡Hola, ${safePatientName}!</div>
             <p>Tu cita odontológica ha sido programada exitosamente. A continuación encontrarás los detalles de tu consulta:</p>
             
             <div class="details-card">
               <div class="details-row">
                 <div class="details-label">Fecha:</div>
-                <div class="details-value">${input.appointmentDate}</div>
+                <div class="details-value">${safeDate}</div>
               </div>
               <div class="details-row">
                 <div class="details-label">Hora:</div>
-                <div class="details-value">${input.appointmentTime}</div>
+                <div class="details-value">${safeTime}</div>
               </div>
-              ${input.dentistName ? `
+              ${safeDentistName ? `
               <div class="details-row">
                 <div class="details-label">Profesional:</div>
-                <div class="details-value">${input.dentistName}</div>
+                <div class="details-value">${safeDentistName}</div>
               </div>
               ` : ""}
             </div>
@@ -164,8 +178,10 @@ export async function sendConfirmationEmail(
       </html>
     `
 
+    const fromAddress = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev"
+
     const response = await resendClient.emails.send({
-      from: "onboarding@resend.dev",
+      from: fromAddress,
       to: [input.to],
       subject: `Confirmación de Cita - Consultorio Yorman Cerón`,
       html: htmlContent,

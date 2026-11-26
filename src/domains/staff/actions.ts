@@ -121,8 +121,8 @@ export async function createStaffMember(input: {
     { auth: { persistSession: false } }
   )
 
-  // Registramos al usuario. Usamos contraseña por defecto para que luego la actualice.
-  const tempPassword = "StaffPassword123!"
+  // Registramos al usuario. Permite configurar clave temporal por variable de entorno.
+  const tempPassword = process.env.STAFF_DEFAULT_TEMP_PASSWORD || "StaffPassword123!"
 
   const { data: authData, error: signUpError } = await anonClient.auth.signUp({
     email: input.email.trim(),

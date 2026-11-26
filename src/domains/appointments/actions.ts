@@ -21,7 +21,7 @@ export interface AppointmentInput {
   status: "programada" | "confirmada" | "completada" | "cancelada" | "no_asistio"
   reason: string
   notes: string
-  branch_id: string
+  branch_id?: string
   amount?: number | null
 }
 
@@ -142,7 +142,8 @@ export async function getAppointments() {
       patients (
         id,
         full_name,
-        document_id
+        document_id,
+        phone
       ),
       profiles (
         id,
@@ -186,7 +187,8 @@ export async function getAppointmentById(id: string) {
       patients (
         id,
         full_name,
-        document_id
+        document_id,
+        phone
       ),
       profiles (
         id,
@@ -235,7 +237,7 @@ export async function createAppointment(input: AppointmentInput) {
       status: input.status,
       reason: input.reason || null,
       notes: input.notes || null,
-      branch_id: input.branch_id,
+      branch_id: input.branch_id as string,
       amount: input.amount !== undefined ? input.amount : null,
       created_by: user.id,
     })

@@ -8,11 +8,13 @@ import { Mail, RefreshCw, CheckCircle2, XCircle, Clock } from "lucide-react"
 interface CommunicationLogsDashboardProps {
   onFetchLogs: (filters?: { status?: string; patientId?: string }) => Promise<{ success: boolean; data?: CommunicationLogWithPatient[]; error?: string }>
   onFetchPatients: () => Promise<{ success: boolean; data?: PatientWithLogs[]; error?: string }>
+  onRetryLog?: (logId: string) => Promise<{ success: boolean; error?: string }>
 }
 
 export default function CommunicationLogsDashboard({
   onFetchLogs,
   onFetchPatients,
+  onRetryLog,
 }: CommunicationLogsDashboardProps) {
   const [logs, setLogs] = useState<CommunicationLogWithPatient[]>([])
   const [patients, setPatients] = useState<PatientWithLogs[]>([])
@@ -20,6 +22,7 @@ export default function CommunicationLogsDashboard({
   const [patientFilter, setPatientFilter] = useState<string>("")
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [retryingId, setRetryingId] = useState<string | null>(null)
 
   // Memoized fetch function
   const fetchLogs = useCallback(async (status: string, patientId: string) => {
@@ -83,6 +86,23 @@ export default function CommunicationLogsDashboard({
     const value = e.target.value
     setPatientFilter(value)
     fetchLogs(statusFilter, value)
+  }
+
+  const handleRetry = async (logId: string) => {
+    if (!onRetryLog) return
+    setRetryingId(logId)
+    setErrorMsg(null)
+    try {
+      const res = await onRetryLog(logId)
+      if (!res.success) {
+        setErrorMsg(res.error || "No se pudo reenviar el correo.")
+      }
+      await fetchLogs(statusFilter, patientFilter)
+    } catch {
+      setErrorMsg("Error inesperado al reintentar el envío.")
+    } finally {
+      setRetryingId(null)
+    }
   }
 
   const sentCount = logs.filter((l) => l.status === "sent").length
@@ -248,11 +268,24 @@ export default function CommunicationLogsDashboard({
                       <td className="py-3 px-4 text-[#64748B]">
                         {sentDate}
                       </td>
-                      <td className="py-3 px-4 max-w-xs truncate">
-                        {log.status === "failed" && log.error_message ? (
-                          <span className="text-red-700 font-semibold" title={log.error_message}>
-                            {log.error_message}
-                          </span>
+                      <td className="py-3 px-4 max-w-xs">
+                        {log.status === "failed" ? (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-red-700 font-semibold truncate" title={log.error_message || ""}>
+                              {log.error_message || "Envío fallido"}
+                            </span>
+                            {onRetryLog && (
+                              <button
+                                type="button"
+                                disabled={retryingId === log.id}
+                                onClick={() => handleRetry(log.id)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[#1E293B] font-bold text-[10px] shrink-0 cursor-pointer disabled:opacity-50"
+                              >
+                                <RefreshCw className={`w-3 h-3 ${retryingId === log.id ? "animate-spin" : ""}`} />
+                                <span>{retryingId === log.id ? "Enviando..." : "Reintentar"}</span>
+                              </button>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-muted-foreground/60">—</span>
                         )}

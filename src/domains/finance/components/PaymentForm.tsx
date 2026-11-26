@@ -17,7 +17,9 @@ import {
   CreditCard,
   Receipt,
   Loader2,
+  Printer,
 } from "lucide-react"
+import { printPaymentReceipt } from "@/shared/lib/export"
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 interface PaymentFormProps {
@@ -152,16 +154,34 @@ export default function PaymentForm({ appointmentId, patientId }: PaymentFormPro
         <div
           role="status"
           aria-live="polite"
-          className="mb-6 flex items-start gap-3 bg-teal-50 border border-teal-200 text-teal-900 p-4 rounded-2xl shadow-2xs"
+          className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-teal-50 border border-teal-200 text-teal-900 p-4 rounded-2xl shadow-2xs"
         >
-          <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-          <div>
-            <p className="text-xs font-extrabold">Transacción Registrada con Éxito</p>
-            <p className="text-xs text-teal-700 mt-0.5">
-              Se ha registrado un <span className="font-bold uppercase">{state.confirmation.type}</span> por{" "}
-              <span className="font-bold text-teal-800">{formatCurrency(state.confirmation.amount)}</span> para el paciente <span className="font-bold">{state.confirmation.patientName}</span>.
-            </p>
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-xs font-extrabold">Transacción Registrada con Éxito</p>
+              <p className="text-xs text-teal-700 mt-0.5">
+                Se ha registrado un <span className="font-bold uppercase">{state.confirmation.type}</span> por{" "}
+                <span className="font-bold text-teal-800">{formatCurrency(state.confirmation.amount)}</span> para el paciente <span className="font-bold">{state.confirmation.patientName}</span>.
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() =>
+              printPaymentReceipt({
+                paymentId: state.confirmation.paymentId,
+                patientName: state.confirmation.patientName,
+                appointmentDate: state.confirmation.appointmentDate,
+                type: state.confirmation.type,
+                amount: state.confirmation.amount,
+              })
+            }
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-teal-100/60 text-teal-800 border border-teal-300 px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-colors cursor-pointer self-end sm:self-center"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Imprimir Recibo PDF</span>
+          </button>
         </div>
       )}
 

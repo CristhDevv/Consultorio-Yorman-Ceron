@@ -8,7 +8,6 @@ import {
   CalendarDays,
   DollarSign,
   Package,
-  Stethoscope,
   Building2,
   ChevronDown,
   ChevronUp,

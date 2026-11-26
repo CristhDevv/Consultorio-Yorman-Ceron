@@ -6,7 +6,8 @@ import { AccountReceivableItem } from "../actions"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table"
 import { Button } from "@/shared/components/ui/button"
 import { Input } from "@/shared/components/ui/input"
-import { ArrowRight, Search, AlertCircle } from "lucide-react"
+import { ArrowRight, Search, AlertCircle, Download } from "lucide-react"
+import { downloadCsv } from "@/shared/lib/export"
 
 interface AccountsReceivableTableProps {
   items: AccountReceivableItem[]
@@ -46,9 +47,36 @@ export default function AccountsReceivableTable({ items }: AccountsReceivableTab
           />
         </div>
 
-        <div className="bg-indigo-50/70 border border-indigo-100 px-4 py-2 rounded-xl flex items-center gap-3">
-          <span className="text-xs font-semibold text-indigo-700">Total en Cartera:</span>
-          <span className="text-sm font-extrabold text-indigo-950">{formatCOP(totalPending)}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="bg-indigo-50/70 border border-indigo-100 px-4 py-2 rounded-xl flex items-center gap-3">
+            <span className="text-xs font-semibold text-indigo-700">Total en Cartera:</span>
+            <span className="text-sm font-extrabold text-indigo-950">{formatCOP(totalPending)}</span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={filteredItems.length === 0}
+            onClick={() =>
+              downloadCsv(
+                `cuentas-por-cobrar-${new Date().toISOString().slice(0, 10)}.csv`,
+                ["Paciente", "Documento", "Fecha Cita", "Procedimiento", "Valor Total", "Abonado", "Saldo Pendiente"],
+                filteredItems.map((item) => [
+                  item.patientName,
+                  item.patientDocument,
+                  item.appointmentDate.slice(0, 10),
+                  item.reason,
+                  item.totalAmount,
+                  item.paidAmount,
+                  item.pendingBalance,
+                ])
+              )
+            }
+            className="border-border text-foreground hover:bg-slate-50 text-xs font-semibold rounded-xl flex items-center gap-1.5 h-9"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Exportar CSV</span>
+          </Button>
         </div>
       </div>
 

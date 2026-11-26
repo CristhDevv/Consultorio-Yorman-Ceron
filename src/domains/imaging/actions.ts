@@ -10,7 +10,8 @@ import type { ImagingType, DeletedPatientImageRow, PatientImageWithUrl } from ".
 const BLOCKED_EXTENSIONS = new Set([
   ".exe", ".sh", ".bat", ".cmd", ".msi", ".ps1",
   ".js",  ".vbs", ".jar", ".com", ".scr", ".hta",
-  ".pif", ".reg", ".cpl", ".dll",
+  ".pif", ".reg", ".cpl", ".dll", ".svg", ".html",
+  ".htm", ".xhtml", ".xml", ".php", ".asp", ".aspx", ".jsp",
 ])
 
 const BLOCKED_MIMETYPES = new Set([
@@ -26,6 +27,11 @@ const BLOCKED_MIMETYPES = new Set([
   "application/vnd.microsoft.portable-executable",
   "application/x-ms-installer",
   "application/x-msi",
+  "image/svg+xml",
+  "text/html",
+  "application/xhtml+xml",
+  "application/xml",
+  "text/xml",
 ])
 
 const BUCKET = "patient-images"
@@ -42,8 +48,8 @@ function sanitizeFileName(name: string): string {
 
 // ─── Tipos de retorno ────────────────────────────────────────────────────────
 export type ActionResult<T = null> =
-  | { success: true; data: T }
-  | { success: false; error: string }
+  | { success: true; data: T; error?: undefined }
+  | { success: false; error: string; data?: undefined }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 1. uploadPatientImage
@@ -449,4 +455,116 @@ export async function restorePatientImage(
   revalidatePath(`/patients/${patientId}`)
 
   return { success: true, data: null }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 6. getAllDeletedImages
+// ═══════════════════════════════════════════════════════════════════════════
+export async function getAllDeletedImages(): Promise<
+  ActionResult<
+    Array<{
+      id: string
+      image_type: ImagingType
+      description: string | null
+      file_name: string
+      file_path: string
+      uploaded_by: string
+      created_at: string
+      bucket_id: string
+      deleted_at: string
+      deleted_by: string
+      deleted_by_name: string | null
+      patient_id: string
+      patient_name: string
+    }>
+  >
+> {
+  const supabase = await createClient()
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser()
+
+  if (authError || !user) {
+    return { success: false, error: "No hay sesión activa. Por favor inicia sesión." }
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single()
+
+  if (profileError || profile?.role !== "administrador") {
+    return {
+      success: false,
+      error: "Acceso denegado. Solo los administradores pueden consultar la papelera global de imágenes.",
+    }
+  }
+
+  const { data, error } = await supabase
+    .from("patient_images")
+    .select(`
+      id,
+      image_type,
+      description,
+      file_name,
+      file_path,
+      uploaded_by,
+      created_at,
+      bucket_id,
+      deleted_at,
+      deleted_by,
+      patient_id,
+      patients (
+        full_name
+      )
+    `)
+    .not("deleted_at", "is", null)
+    .order("deleted_at", { ascending: false })
+
+  if (error) {
+    return {
+      success: false,
+      error: `No se pudieron obtener las imágenes eliminadas: ${error.message}`,
+    }
+  }
+
+  if (!data || data.length === 0) {
+    return { success: true, data: [] }
+  }
+
+  const adminIds = Array.from(new Set(data.map((d) => d.deleted_by).filter((id): id is string => !!id)))
+  let profileMap = new Map<string, string | null>()
+  if (adminIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", adminIds)
+
+    profileMap = new Map(profiles?.map((p) => [p.id, p.full_name]) ?? [])
+  }
+
+  const mappedData = data.map((d) => {
+    const patientObj = d.patients as unknown as { full_name?: string } | null
+    const patientName = patientObj?.full_name || "Paciente desconocido"
+    return {
+      id: d.id,
+      image_type: d.image_type as ImagingType,
+      description: d.description,
+      file_name: d.file_name,
+      file_path: d.file_path,
+      uploaded_by: d.uploaded_by,
+      created_at: d.created_at,
+      bucket_id: d.bucket_id,
+      deleted_at: d.deleted_at ?? "",
+      deleted_by: d.deleted_by ?? "",
+      deleted_by_name: d.deleted_by ? (profileMap.get(d.deleted_by) ?? null) : null,
+      patient_id: d.patient_id,
+      patient_name: patientName,
+    }
+  })
+
+  return { success: true, data: mappedData }
 }

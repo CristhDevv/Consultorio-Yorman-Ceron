@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert"
 import Link from "next/link"
 import { Button } from "@/shared/components/ui/button"
+import { Printer, Download } from "lucide-react"
+import { printPaymentReceipt, downloadCsv } from "@/shared/lib/export"
 
 interface PaymentHistoryViewProps {
   patientId: string
@@ -131,11 +133,38 @@ export default function PaymentHistoryView({ patientId, patientName }: PaymentHi
 
           {/* Lista Cronológica */}
           <Card className="bg-white border-border text-foreground shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-foreground text-lg font-bold">Historial de Transacciones</CardTitle>
-              <CardDescription className="text-muted-foreground">
-                Flujo de caja detallado (antiguo a reciente) para {patientName}.
-              </CardDescription>
+            <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-foreground text-lg font-bold">Historial de Transacciones</CardTitle>
+                <CardDescription className="text-muted-foreground">
+                  Flujo de caja detallado (antiguo a reciente) para {patientName}.
+                </CardDescription>
+              </div>
+              {history.movements.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    downloadCsv(
+                      `pagos-${patientName.toLowerCase().replace(/\s+/g, "-")}.csv`,
+                      ["ID", "Fecha", "Tipo", "Monto (COP)", "Concepto", "ID Pago Revertido"],
+                      history.movements.map((m) => [
+                        m.id,
+                        formatDateTime(m.created_at),
+                        m.type,
+                        m.amount,
+                        m.reason ?? "",
+                        m.reversed_payment_id ?? "",
+                      ])
+                    )
+                  }
+                  className="border-border text-foreground hover:bg-slate-50 text-xs font-semibold rounded-xl flex items-center gap-1.5 shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Exportar CSV</span>
+                </Button>
+              )}
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {history.movements.length === 0 ? (
@@ -191,7 +220,7 @@ export default function PaymentHistoryView({ patientId, patientName }: PaymentHi
                             {formatDateTime(move.created_at)}
                           </p>
                         </div>
-                        <div className="text-right mt-2 sm:mt-0">
+                        <div className="text-right mt-2 sm:mt-0 flex items-center justify-end gap-2.5">
                           <span
                             className={`text-sm font-extrabold ${
                               isPago ? "text-emerald-600" : "text-amber-600"
@@ -199,6 +228,23 @@ export default function PaymentHistoryView({ patientId, patientName }: PaymentHi
                           >
                             {isPago ? "+" : "-"} {formatCurrency(move.amount)}
                           </span>
+                          <button
+                            type="button"
+                            title="Imprimir comprobante PDF"
+                            onClick={() =>
+                              printPaymentReceipt({
+                                paymentId: move.id,
+                                patientName,
+                                reason: move.reason,
+                                type: move.type,
+                                amount: move.amount,
+                                createdAt: move.created_at,
+                              })
+                            }
+                            className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-primary transition-colors cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
                     )

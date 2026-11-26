@@ -76,8 +76,8 @@ describe("FinanceDashboard Component", () => {
     let resolveFirstQuery: Resolver = () => {}
     let resolveSecondQuery: Resolver = () => {}
 
-    const firstPromise = new Promise((resolve) => { resolveFirstQuery = resolve })
-    const secondPromise = new Promise((resolve) => { resolveSecondQuery = resolve })
+    const firstPromise = new Promise<HistoryResult>((resolve) => { resolveFirstQuery = resolve })
+    const secondPromise = new Promise<HistoryResult>((resolve) => { resolveSecondQuery = resolve })
 
     vi.mocked(getPatientPaymentHistory)
       .mockImplementationOnce(() => firstPromise)

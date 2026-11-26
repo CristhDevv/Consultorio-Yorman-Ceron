@@ -26,9 +26,27 @@ interface DeletedDocument {
   patient_name: string
 }
 
+interface DeletedImage {
+  id: string
+  image_type: string
+  description: string | null
+  file_name: string
+  file_path: string
+  uploaded_by: string
+  created_at: string
+  bucket_id: string
+  deleted_at: string
+  deleted_by: string
+  deleted_by_name: string | null
+  patient_id: string
+  patient_name: string
+}
+
 interface TrashDashboardProps {
   initialDocuments: DeletedDocument[]
   onRestore: (documentId: string, patientId: string) => Promise<ActionResult<null>>
+  initialImages?: DeletedImage[]
+  onRestoreImage?: (imageId: string, patientId: string) => Promise<ActionResult<null>>
 }
 
 // ─── Utilidad: formatear fecha legible ──────────────────────────────────────
@@ -49,8 +67,11 @@ function formatDate(iso: string): string {
 export default function TrashDashboard({
   initialDocuments,
   onRestore,
+  initialImages = [],
+  onRestoreImage,
 }: TrashDashboardProps) {
   const [documents, setDocuments] = useState<DeletedDocument[]>(initialDocuments)
+  const [images, setImages] = useState<DeletedImage[]>(initialImages)
   const [searchPatient, setSearchPatient] = useState("")
   const [searchDoc, setSearchDoc] = useState("")
   const [restoreLoading, setRestoreLoading] = useState<Record<string, boolean>>({})
@@ -67,6 +88,15 @@ export default function TrashDashboard({
     })
   }, [documents, searchPatient, searchDoc])
 
+  const filteredImages = useMemo(() => {
+    return images.filter((img) => {
+      const matchPatient = img.patient_name.toLowerCase().includes(searchPatient.toLowerCase())
+      const matchName = img.file_name.toLowerCase().includes(searchDoc.toLowerCase())
+      const matchType = img.image_type.toLowerCase().includes(searchDoc.toLowerCase())
+      return matchPatient && (matchName || matchType)
+    })
+  }, [images, searchPatient, searchDoc])
+
   // — Manejador: restaurar documento ────────────────────────────────────────
   async function handleRestore(docId: string, patientId: string, fileName: string) {
     setRestoreLoading((prev) => ({ ...prev, [docId]: true }))
@@ -82,6 +112,24 @@ export default function TrashDashboard({
       setSuccessMessage(`Documento "${fileName}" restaurado exitosamente.`)
     } else {
       setRestoreErrors((prev) => ({ ...prev, [docId]: result.error }))
+    }
+  }
+
+  async function handleRestoreImg(imgId: string, patientId: string, fileName: string) {
+    if (!onRestoreImage) return
+    setRestoreLoading((prev) => ({ ...prev, [imgId]: true }))
+    setRestoreErrors((prev) => ({ ...prev, [imgId]: "" }))
+    setSuccessMessage(null)
+
+    const result = await onRestoreImage(imgId, patientId)
+
+    setRestoreLoading((prev) => ({ ...prev, [imgId]: false }))
+
+    if (result.success) {
+      setImages((prev) => prev.filter((i) => i.id !== imgId))
+      setSuccessMessage(`Imagen "${fileName}" restaurada exitosamente.`)
+    } else {
+      setRestoreErrors((prev) => ({ ...prev, [imgId]: result.error }))
     }
   }
 
@@ -217,6 +265,91 @@ export default function TrashDashboard({
           )}
         </CardContent>
       </Card>
+
+      {/* Listado de imágenes eliminadas (cuando onRestoreImage está presente) */}
+      {onRestoreImage && (
+        <Card className="bg-white border-border text-foreground shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-foreground text-lg font-bold">
+              Estudios de Imagenología Eliminados ({filteredImages.length})
+            </CardTitle>
+            <CardDescription className="text-muted-foreground">
+              Radiografías y fotografías intraorales marcadas con borrado lógico.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {filteredImages.length === 0 ? (
+              <div className="bg-muted/10 border border-border rounded-lg p-8 text-center text-muted-foreground text-sm">
+                No se encontraron estudios de imagenología eliminados.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border border-border shadow-xs">
+                <table className="w-full border-collapse bg-white text-left text-sm text-foreground">
+                  <thead className="bg-muted/40 text-muted-foreground uppercase text-xs font-semibold border-b border-border">
+                    <tr>
+                      <th scope="col" className="px-6 py-4">Imagen</th>
+                      <th scope="col" className="px-6 py-4">Categoría</th>
+                      <th scope="col" className="px-6 py-4">Paciente</th>
+                      <th scope="col" className="px-6 py-4">Eliminado Por / Fecha</th>
+                      <th scope="col" className="px-6 py-4 text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border font-medium">
+                    {filteredImages.map((img) => (
+                      <tr key={img.id} className="hover:bg-muted/30 border-b border-border transition-colors">
+                        <td className="px-6 py-4 min-w-[200px]">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-foreground text-sm font-semibold truncate max-w-[250px]" title={img.file_name}>
+                              {img.file_name}
+                            </span>
+                            {img.description && (
+                              <span className="text-xs text-muted-foreground truncate max-w-[250px]">
+                                {img.description}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="text-xs text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full font-semibold capitalize">
+                            {img.image_type.replace(/_/g, " ")}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="text-foreground">{img.patient_name}</span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-foreground">{img.deleted_by_name ?? "Administrador"}</span>
+                            <span className="text-xs text-muted-foreground">{formatDate(img.deleted_at)}</span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <div className="flex flex-col items-end gap-1.5">
+                            <Button
+                              id={`btn-restaurar-img-global-${img.id}`}
+                              variant="outline"
+                              className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 text-xs h-8 px-3 transition-all"
+                              disabled={!!restoreLoading[img.id]}
+                              onClick={() => handleRestoreImg(img.id, img.patient_id, img.file_name)}
+                            >
+                              {restoreLoading[img.id] ? "Restaurando…" : "Restaurar"}
+                            </Button>
+                            {restoreErrors[img.id] && (
+                              <span className="text-[11px] text-red-600 mt-1 max-w-[150px] text-right truncate">
+                                {restoreErrors[img.id]}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }

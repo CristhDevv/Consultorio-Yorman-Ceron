@@ -12,10 +12,7 @@ import {
   MessageSquare,
   AlertTriangle,
   PlusCircle,
-  ArrowRight,
-  Clock,
   CheckCircle2,
-  AlertCircle,
   CreditCard,
   UserCheck,
   ChevronRight,
@@ -45,11 +42,18 @@ export default async function DashboardPage() {
 
   const supabase = await createClient()
 
-  // — Rango del día actual en hora local/UTC ──────────────────────────────────
-  const todayStart = new Date()
-  todayStart.setHours(0, 0, 0, 0)
-  const todayEnd = new Date()
-  todayEnd.setHours(23, 59, 59, 999)
+  // — Rango del día actual en zona horaria de Colombia (America/Bogota) ──────
+  // Las citas se almacenan con la fecha YYYY-MM-DD elegida en formato ISO UTC.
+  // Obtenemos la fecha calendario actual en Bogotá para evitar que después de
+  // las 19:00 COT (00:00 UTC) el servidor muestre las citas del día siguiente.
+  const bogotaTodayStr = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Bogota",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+  const todayStartIso = `${bogotaTodayStr}T00:00:00.000Z`
+  const todayEndIso = `${bogotaTodayStr}T23:59:59.999Z`
 
   // — Ejecución en paralelo de todas las consultas para máxima velocidad ─────
   let patientsCountQuery = supabase
@@ -81,8 +85,8 @@ export default async function DashboardPage() {
         name
       )
     `)
-    .gte("starts_at", todayStart.toISOString())
-    .lte("starts_at", todayEnd.toISOString())
+    .gte("starts_at", todayStartIso)
+    .lte("starts_at", todayEndIso)
     .order("starts_at", { ascending: true })
 
   if (isSpecificBranch) {
@@ -142,6 +146,7 @@ export default async function DashboardPage() {
   }
 
   const todayFormatted = new Date().toLocaleDateString("es-CO", {
+    timeZone: "America/Bogota",
     weekday: "long",
     day: "numeric",
     month: "long",

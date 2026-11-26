@@ -13,7 +13,7 @@ import PaymentHistoryView from "./PaymentHistoryView"
 import { Input } from "@/shared/components/ui/input"
 import { Button } from "@/shared/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card"
-import { BarChart3, Users, DollarSign, ShoppingBag, Clock, ArrowUpRight, TrendingUp } from "lucide-react"
+import { BarChart3, Users, ShoppingBag, Clock } from "lucide-react"
 
 interface Patient {
   id: string

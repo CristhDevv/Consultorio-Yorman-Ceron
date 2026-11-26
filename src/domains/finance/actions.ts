@@ -464,7 +464,11 @@ export async function getExecutiveFinancialOverview(): Promise<ActionResult<Exec
     return { success: false, error: "No hay sesión activa." }
   }
 
-  const { activeBranchId } = await resolveActiveBranch(user.id, role || "")
+  if (!role || !["administrador", "odontologo"].includes(role)) {
+    return { success: false, error: "Acceso denegado." }
+  }
+
+  const { activeBranchId } = await resolveActiveBranch(user.id, role)
 
   // Las 3 queries son independientes → Promise.all
   let paymentsQuery = supabase
@@ -504,9 +508,16 @@ export async function getExecutiveFinancialOverview(): Promise<ActionResult<Exec
     return { success: false, error: paymentsError.message }
   }
 
-  const now = new Date()
-  const currentMonth = now.getMonth()
-  const currentYear = now.getFullYear()
+  // Mes y año calendario actual en zona horaria de Colombia (America/Bogota)
+  const getYearMonthInBogota = (date: Date) => {
+    const formatted = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Bogota",
+      year: "numeric",
+      month: "2-digit",
+    }).format(date)
+    return formatted.slice(0, 7) // YYYY-MM
+  }
+  const currentYearMonth = getYearMonthInBogota(new Date())
 
   // — Calcular métricas de ingresos ────────────────────────────────────────
   let totalRevenue = 0
@@ -525,7 +536,7 @@ export async function getExecutiveFinancialOverview(): Promise<ActionResult<Exec
     }
 
     const pDate = new Date(p.created_at)
-    if (pDate.getMonth() === currentMonth && pDate.getFullYear() === currentYear) {
+    if (!isNaN(pDate.getTime()) && getYearMonthInBogota(pDate) === currentYearMonth) {
       monthlyRevenue += val
     }
   }
@@ -541,7 +552,7 @@ export async function getExecutiveFinancialOverview(): Promise<ActionResult<Exec
     totalExpenses += totalCost
 
     const mDate = new Date(m.created_at)
-    if (mDate.getMonth() === currentMonth && mDate.getFullYear() === currentYear) {
+    if (!isNaN(mDate.getTime()) && getYearMonthInBogota(mDate) === currentYearMonth) {
       monthlyExpenses += totalCost
     }
   }
@@ -591,7 +602,11 @@ export async function getAccountsReceivableList(): Promise<ActionResult<AccountR
     return { success: false, error: "No hay sesión activa." }
   }
 
-  const { activeBranchId } = await resolveActiveBranch(user.id, role || "")
+  if (!role || !["administrador", "odontologo"].includes(role)) {
+    return { success: false, error: "Acceso denegado." }
+  }
+
+  const { activeBranchId } = await resolveActiveBranch(user.id, role)
 
   let apptQuery = supabase
     .from("appointments")
@@ -669,7 +684,11 @@ export async function getInventoryExpenseList(): Promise<ActionResult<InventoryE
     return { success: false, error: "No hay sesión activa." }
   }
 
-  const { activeBranchId } = await resolveActiveBranch(user.id, role || "")
+  if (!role || !["administrador", "odontologo"].includes(role)) {
+    return { success: false, error: "Acceso denegado." }
+  }
+
+  const { activeBranchId } = await resolveActiveBranch(user.id, role)
 
   let query = supabase
     .from("inventory_movements")

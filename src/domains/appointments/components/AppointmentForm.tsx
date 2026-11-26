@@ -156,10 +156,7 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
 
   // Effect to dynamically filter branches when a dentist is selected
   useEffect(() => {
-    if (!selectedDentistId) {
-      setBranchesList(allowedBranches || [])
-      return
-    }
+    if (!selectedDentistId) return
 
     let isMounted = true
 
@@ -189,19 +186,14 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
 
   // Fetch slots whenever dentist or date changes
   useEffect(() => {
-    if (!selectedDentistId || !selectedDate) {
-      setSlots([])
-      return
-    }
+    if (!selectedDentistId || !selectedDate) return
 
     let isMounted = true
 
     async function fetchSlots() {
       setLoadingSlots(true)
       try {
-        const fetchedSlots = branchId
-          ? await getAvailableSlotsForDentistAndDate(selectedDentistId, selectedDate, branchId)
-          : await getAvailableSlotsForDentistAndDate(selectedDentistId, selectedDate)
+        const fetchedSlots = await getAvailableSlotsForDentistAndDate(selectedDentistId, selectedDate)
         if (isMounted) {
           setSlots(fetchedSlots)
         }
@@ -222,7 +214,7 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
     return () => {
       isMounted = false
     }
-  }, [selectedDentistId, selectedDate, branchId])
+  }, [selectedDentistId, selectedDate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

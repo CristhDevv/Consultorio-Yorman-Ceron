@@ -23,6 +23,7 @@ import {
 } from "@/domains/imaging/actions"
 import PatientImaging from "@/domains/imaging/components/PatientImaging"
 import PaymentHistoryView from "@/domains/finance/components/PaymentHistoryView"
+import ClinicalDocumentGenerator from "@/domains/clinical/documents/ClinicalDocumentGenerator"
 
 export const metadata = {
   title: "Detalle del Paciente - Consultorio Odontológico",
@@ -61,7 +62,7 @@ export default async function PatientDetailPage({ params }: PageProps) {
   // Todas estas queries son independientes entre sí → Promise.all
   const [
     odontogramResult,
-    { role },
+    { role, profile },
     documentsResult,
     imagesResult,
   ] = await Promise.all([
@@ -162,6 +163,11 @@ export default async function PatientDetailPage({ params }: PageProps) {
       </div>
 
       <PatientDetailCard patient={patient} />
+
+      <ClinicalDocumentGenerator
+        patient={patient}
+        dentistName={profile?.full_name}
+      />
 
       <OdontogramChart
         records={records}

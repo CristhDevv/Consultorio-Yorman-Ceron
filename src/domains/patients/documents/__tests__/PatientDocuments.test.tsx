@@ -119,7 +119,7 @@ describe('PatientDocuments Component', () => {
     fireEvent.click(screen.getByRole('button', { name: /Eliminar/i }));
 
     // Click confirm/delete button in dialog
-    const confirmBtn = screen.getByRole('button', { name: 'Eliminar', id: 'btn-confirmar-eliminacion' });
+    const confirmBtn = document.getElementById('btn-confirmar-eliminacion')!;
     fireEvent.click(confirmBtn);
 
     await waitFor(() => {
@@ -152,7 +152,7 @@ describe('PatientDocuments Component', () => {
     fireEvent.click(screen.getByRole('button', { name: /Eliminar/i }));
 
     // Click confirm/delete button in dialog
-    const confirmBtn = screen.getByRole('button', { name: 'Eliminar', id: 'btn-confirmar-eliminacion' });
+    const confirmBtn = document.getElementById('btn-confirmar-eliminacion')!;
     fireEvent.click(confirmBtn);
 
     await waitFor(() => {

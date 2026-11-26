@@ -9,7 +9,7 @@ import { ALL_BRANCHES_VALUE } from "@/domains/branches/constants"
 export interface PatientInput {
   full_name: string
   document_id: string
-  phone: string
+  phone?: string
   email: string
   birth_date: string
   address: string
@@ -17,7 +17,7 @@ export interface PatientInput {
   diseases: string
   current_medications: string
   medical_observations: string
-  branch_id: string
+  branch_id?: string
 }
 
 // 1. Obtener listado de pacientes con buscador
@@ -44,9 +44,12 @@ export async function getPatients(query: string = "") {
   }
 
   if (query) {
-    request = request.or(
-      `full_name.ilike.%${query}%,document_id.ilike.%${query}%,phone.ilike.%${query}%`
-    )
+    const sanitizedQuery = query.replace(/[,()%"'\\]/g, "").trim()
+    if (sanitizedQuery) {
+      request = request.or(
+        `full_name.ilike.%${sanitizedQuery}%,document_id.ilike.%${sanitizedQuery}%,phone.ilike.%${sanitizedQuery}%`
+      )
+    }
   }
 
   const { data, error } = await request.order("full_name")
@@ -104,7 +107,7 @@ export async function createPatient(input: PatientInput) {
       current_medications: input.current_medications || null,
       medical_observations: input.medical_observations || null,
       created_by: user.id,
-      branch_id: input.branch_id,
+      branch_id: input.branch_id as string,
     })
     .select("id, full_name, document_id, phone, email")
     .single()

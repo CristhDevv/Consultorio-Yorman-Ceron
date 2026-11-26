@@ -2,7 +2,8 @@
 
 import React, { useState } from "react"
 import { useRouter } from "next/navigation"
-import { AlertCircle, CheckCircle2, Info, Trash2 } from "lucide-react"
+import { AlertCircle, CheckCircle2, Trash2, Download } from "lucide-react"
+import { downloadCsv } from "@/shared/lib/export"
 
 export interface OdontogramRecord {
   id: string
@@ -29,6 +30,25 @@ const QUADRANT_1 = [18, 17, 16, 15, 14, 13, 12, 11]
 const QUADRANT_2 = [21, 22, 23, 24, 25, 26, 27, 28]
 const QUADRANT_3 = [31, 32, 33, 34, 35, 36, 37, 38]
 const QUADRANT_4 = [48, 47, 46, 45, 44, 43, 42, 41]
+
+// Dentición Temporal / Pediátrica (FDI Cuadrantes 5 al 8)
+const QUADRANT_5 = [55, 54, 53, 52, 51]
+const QUADRANT_6 = [61, 62, 63, 64, 65]
+const QUADRANT_7 = [71, 72, 73, 74, 75]
+const QUADRANT_8 = [85, 84, 83, 82, 81]
+
+const QUICK_FACES = ["General", "Oclusal", "Vestibular", "Mesial", "Distal", "Palatina", "Lingual"]
+const QUICK_DIAGNOSES = [
+  "Caries dentinaria activa",
+  "Obturado en resina compuesta",
+  "Corona completa en buen estado",
+  "Endodoncia realizada",
+  "Sellante de fosas y fisuras",
+  "Fractura coronaria",
+  "Extracción indicada",
+  "Pieza ausente",
+  "Pieza sana",
+]
 
 // ─── Tooth type classification ────────────────────────────────
 function getToothType(n: number): "incisor" | "canine" | "premolar" | "molar" {
@@ -77,6 +97,30 @@ const TOOTH_NAMES: Record<number, string> = {
   46: "Primer Molar Inferior Derecho",
   47: "Segundo Molar Inferior Derecho",
   48: "Tercer Molar Inferior Derecho (Muela del Juicio)",
+  // Cuadrante V – Temporal Superior Derecho
+  51: "Incisivo Central Temporal Superior Derecho",
+  52: "Incisivo Lateral Temporal Superior Derecho",
+  53: "Canino Temporal Superior Derecho",
+  54: "Primer Molar Temporal Superior Derecho",
+  55: "Segundo Molar Temporal Superior Derecho",
+  // Cuadrante VI – Temporal Superior Izquierdo
+  61: "Incisivo Central Temporal Superior Izquierdo",
+  62: "Incisivo Lateral Temporal Superior Izquierdo",
+  63: "Canino Temporal Superior Izquierdo",
+  64: "Primer Molar Temporal Superior Izquierdo",
+  65: "Segundo Molar Temporal Superior Izquierdo",
+  // Cuadrante VII – Temporal Inferior Izquierdo
+  71: "Incisivo Central Temporal Inferior Izquierdo",
+  72: "Incisivo Lateral Temporal Inferior Izquierdo",
+  73: "Canino Temporal Inferior Izquierdo",
+  74: "Primer Molar Temporal Inferior Izquierdo",
+  75: "Segundo Molar Temporal Inferior Izquierdo",
+  // Cuadrante VIII – Temporal Inferior Derecho
+  81: "Incisivo Central Temporal Inferior Derecho",
+  82: "Incisivo Lateral Temporal Inferior Derecho",
+  83: "Canino Temporal Inferior Derecho",
+  84: "Primer Molar Temporal Inferior Derecho",
+  85: "Segundo Molar Temporal Inferior Derecho",
 }
 
 // All valid tooth numbers in a flat list
@@ -84,8 +128,12 @@ const ALL_TEETH_NUMBERS = [
   ...QUADRANT_1,
   ...QUADRANT_2,
   ...QUADRANT_3,
-  ...QUADRANT_4
-].sort()
+  ...QUADRANT_4,
+  ...QUADRANT_5,
+  ...QUADRANT_6,
+  ...QUADRANT_7,
+  ...QUADRANT_8,
+].sort((a, b) => a - b)
 
 // ─── Anatomical tooth paths (SVG 0 0 44 54 viewBox) ──────────
 function ToothShape({ type, fill = "#F8FAFC", stroke = "#94A3B8" }: { type: ReturnType<typeof getToothType>; isUpper: boolean; fill?: string; stroke?: string }) {
@@ -137,6 +185,7 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
   const [selectedTooth, setSelectedTooth] = useState<number>(11)
   const [selectedFace, setSelectedFace] = useState<string>("General")
   const [selectedStatus, setSelectedStatus] = useState<string>("")
+  const [dentitionMode, setDentitionMode] = useState<"adulto" | "pediatrico" | "mixto">("adulto")
   const [submitting, setSubmitting] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -200,7 +249,7 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
   const renderTooth = (toothNumber: number) => {
     const isSelected = selectedTooth === toothNumber
     const type = getToothType(toothNumber)
-    const isUpper = toothNumber < 30
+    const isUpper = toothNumber < 30 || (toothNumber >= 50 && toothNumber < 70)
 
     // Si tiene observaciones registradas, coloreamos la pieza en verde suave
     const hasObservations = records.some(r => r.tooth_number === toothNumber)
@@ -252,11 +301,56 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
         
         {/* Odontograma Clínico */}
         <div className="flex-1 bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-sm w-full">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-[#1E293B]">Odontograma de Referencia</h2>
-            <span className="text-xs font-medium text-[#64748B] bg-[#F1F5F9] px-3 py-1 rounded-full">
-              Selecciona una pieza en el gráfico o búscala en la lista
-            </span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div>
+              <h2 className="text-lg font-bold text-[#1E293B]">Odontograma de Referencia</h2>
+              <span className="text-xs font-medium text-[#64748B]">
+                Selecciona una pieza en el gráfico o elige dentición permanente / pediátrica
+              </span>
+            </div>
+
+            {/* Selector de Dentición: Adulto / Pediátrico / Mixta */}
+            <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  setDentitionMode("adulto")
+                  if (selectedTooth >= 50) setSelectedTooth(11)
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  dentitionMode === "adulto"
+                    ? "bg-white text-[#1E293B] shadow-2xs"
+                    : "text-[#64748B] hover:text-[#1E293B]"
+                }`}
+              >
+                Adulto (32)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDentitionMode("pediatrico")
+                  if (selectedTooth < 50) setSelectedTooth(51)
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  dentitionMode === "pediatrico"
+                    ? "bg-white text-[#1E293B] shadow-2xs"
+                    : "text-[#64748B] hover:text-[#1E293B]"
+                }`}
+              >
+                Pediátrico (20)
+              </button>
+              <button
+                type="button"
+                onClick={() => setDentitionMode("mixto")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  dentitionMode === "mixto"
+                    ? "bg-white text-[#1E293B] shadow-2xs"
+                    : "text-[#64748B] hover:text-[#1E293B]"
+                }`}
+              >
+                Mixta (52)
+              </button>
+            </div>
           </div>
 
           {successMsg && (
@@ -266,21 +360,41 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
             </div>
           )}
 
-          {/* Upper jaw */}
-          <div className="mb-6">
-            <div className="grid grid-cols-2 gap-4 pb-3 border-b border-[#E2E8F0] mb-4">
-              <p className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider text-right">Cuadrante I — Superior Derecho</p>
-              <p className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider">Cuadrante II — Superior Izquierdo</p>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex justify-end gap-0.5 md:gap-1 flex-wrap">
-                {QUADRANT_1.map(n => renderTooth(n))}
+          {/* Upper jaw permanent */}
+          {dentitionMode !== "pediatrico" && (
+            <div className="mb-6">
+              <div className="grid grid-cols-2 gap-4 pb-3 border-b border-[#E2E8F0] mb-4">
+                <p className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider text-right">Cuadrante I — Superior Derecho</p>
+                <p className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider">Cuadrante II — Superior Izquierdo</p>
               </div>
-              <div className="flex justify-start gap-0.5 md:gap-1 flex-wrap">
-                {QUADRANT_2.map(n => renderTooth(n))}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex justify-end gap-0.5 md:gap-1 flex-wrap">
+                  {QUADRANT_1.map(n => renderTooth(n))}
+                </div>
+                <div className="flex justify-start gap-0.5 md:gap-1 flex-wrap">
+                  {QUADRANT_2.map(n => renderTooth(n))}
+                </div>
               </div>
             </div>
-          </div>
+          )}
+
+          {/* Upper jaw pediatric */}
+          {dentitionMode !== "adulto" && (
+            <div className="mb-6 bg-teal-50/30 border border-teal-100 rounded-xl p-3">
+              <div className="grid grid-cols-2 gap-4 pb-2 border-b border-teal-100 mb-3">
+                <p className="text-[11px] font-bold text-teal-700 uppercase tracking-wider text-right">Cuadrante V — Temporal Sup. Der.</p>
+                <p className="text-[11px] font-bold text-teal-700 uppercase tracking-wider">Cuadrante VI — Temporal Sup. Izq.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex justify-end gap-1 flex-wrap">
+                  {QUADRANT_5.map(n => renderTooth(n))}
+                </div>
+                <div className="flex justify-start gap-1 flex-wrap">
+                  {QUADRANT_6.map(n => renderTooth(n))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Jaw divider */}
           <div className="flex items-center gap-3 my-4">
@@ -289,21 +403,41 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
             <div className="flex-1 h-px bg-[#E2E8F0]" />
           </div>
 
-          {/* Lower jaw */}
-          <div>
-            <div className="grid grid-cols-2 gap-4 pb-3 border-b border-[#E2E8F0] mb-4">
-              <p className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider text-right">Cuadrante IV — Inferior Derecho</p>
-              <p className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider">Cuadrante III — Inferior Izquierdo</p>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex justify-end gap-0.5 md:gap-1 flex-wrap">
-                {QUADRANT_4.map(n => renderTooth(n))}
+          {/* Lower jaw pediatric */}
+          {dentitionMode !== "adulto" && (
+            <div className="mb-6 bg-teal-50/30 border border-teal-100 rounded-xl p-3">
+              <div className="grid grid-cols-2 gap-4 pb-2 border-b border-teal-100 mb-3">
+                <p className="text-[11px] font-bold text-teal-700 uppercase tracking-wider text-right">Cuadrante VIII — Temporal Inf. Der.</p>
+                <p className="text-[11px] font-bold text-teal-700 uppercase tracking-wider">Cuadrante VII — Temporal Inf. Izq.</p>
               </div>
-              <div className="flex justify-start gap-0.5 md:gap-1 flex-wrap">
-                {QUADRANT_3.map(n => renderTooth(n))}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex justify-end gap-1 flex-wrap">
+                  {QUADRANT_8.map(n => renderTooth(n))}
+                </div>
+                <div className="flex justify-start gap-1 flex-wrap">
+                  {QUADRANT_7.map(n => renderTooth(n))}
+                </div>
               </div>
             </div>
-          </div>
+          )}
+
+          {/* Lower jaw permanent */}
+          {dentitionMode !== "pediatrico" && (
+            <div>
+              <div className="grid grid-cols-2 gap-4 pb-3 border-b border-[#E2E8F0] mb-4">
+                <p className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider text-right">Cuadrante IV — Inferior Derecho</p>
+                <p className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider">Cuadrante III — Inferior Izquierdo</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex justify-end gap-0.5 md:gap-1 flex-wrap">
+                  {QUADRANT_4.map(n => renderTooth(n))}
+                </div>
+                <div className="flex justify-start gap-0.5 md:gap-1 flex-wrap">
+                  {QUADRANT_3.map(n => renderTooth(n))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Panel de Observación Libre */}
@@ -360,6 +494,22 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
                 placeholder="ej: Vestibular, Oclusal, General..."
                 className="w-full border border-[#E2E8F0] text-[#1E293B] bg-white rounded-lg p-2.5 text-sm outline-none focus:border-[#00C8B4] focus:ring-2 focus:ring-[#00C8B4]/20 transition-all"
               />
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {QUICK_FACES.map((face) => (
+                  <button
+                    key={face}
+                    type="button"
+                    onClick={() => setSelectedFace(face)}
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
+                      selectedFace === face
+                        ? "bg-teal-600 text-white border-teal-600"
+                        : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {face}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Diagnóstico / Observación */}
@@ -373,6 +523,18 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
                 rows={4}
                 className="w-full border border-[#E2E8F0] text-[#1E293B] bg-white rounded-lg p-2.5 text-sm outline-none focus:border-[#00C8B4] focus:ring-2 focus:ring-[#00C8B4]/20 transition-all resize-none"
               />
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {QUICK_DIAGNOSES.map((diag) => (
+                  <button
+                    key={diag}
+                    type="button"
+                    onClick={() => setSelectedStatus(diag)}
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-50 hover:bg-teal-50 text-slate-600 hover:text-teal-800 border border-slate-200 hover:border-teal-200 transition-colors cursor-pointer"
+                  >
+                    + {diag}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button
@@ -390,7 +552,31 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
 
       {/* Sección Inferior: Historial Clínico a Ancho Completo (Full Width) */}
       <div className="w-full border-t border-[#E2E8F0] pt-6">
-        <h3 className="text-lg font-bold text-[#1E293B] mb-4">Historial de Observaciones Clínicas</h3>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <h3 className="text-lg font-bold text-[#1E293B]">Historial de Observaciones Clínicas</h3>
+          {records.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  `odontograma-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ["Fecha", "Pieza Dental", "Nombre Anatómico", "Cara", "Observación / Diagnóstico"],
+                  records.map((r) => [
+                    new Date(r.created_at).toLocaleDateString("es-CO"),
+                    r.tooth_number,
+                    TOOTH_NAMES[r.tooth_number] || `Pieza #${r.tooth_number}`,
+                    r.tooth_face || "General",
+                    r.status,
+                  ])
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-[#1E293B] transition-colors cursor-pointer self-start sm:self-auto"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Exportar Odontograma CSV</span>
+            </button>
+          )}
+        </div>
         {records.length === 0 ? (
           <div className="bg-[#F8FAFC] border border-dashed border-[#E2E8F0] rounded-xl p-8 text-center text-muted-foreground text-sm">
             No hay observaciones registradas en el odontograma del paciente.

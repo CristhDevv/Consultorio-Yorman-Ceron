@@ -38,12 +38,12 @@ describe("CommunicationLogsDashboard Component", () => {
     { id: "pat-2", full_name: "María Gómez" },
   ]
 
-  let onFetchLogsMock: ReturnType<typeof vi.fn>
-  let onFetchPatientsMock: ReturnType<typeof vi.fn>
+  const onFetchLogsMock = vi.fn()
+  const onFetchPatientsMock = vi.fn()
 
   beforeEach(() => {
-    onFetchLogsMock = vi.fn().mockResolvedValue({ success: true, data: mockLogs })
-    onFetchPatientsMock = vi.fn().mockResolvedValue({ success: true, data: mockPatients })
+    onFetchLogsMock.mockReset().mockResolvedValue({ success: true, data: mockLogs })
+    onFetchPatientsMock.mockReset().mockResolvedValue({ success: true, data: mockPatients })
   })
 
   it("should render table with sample logs and patients in filter", async () => {

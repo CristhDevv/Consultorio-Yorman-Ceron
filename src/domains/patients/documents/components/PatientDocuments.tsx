@@ -142,8 +142,9 @@ export default function PatientDocuments({
       } else {
         setUploadStatus({ type: "error", message: result.error })
       }
-    } catch (err: any) {
-      setUploadStatus({ type: "error", message: err.message || "Error al subir el documento. El archivo podría ser demasiado pesado." })
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Error al subir el documento. El archivo podría ser demasiado pesado."
+      setUploadStatus({ type: "error", message })
     }
   }
 

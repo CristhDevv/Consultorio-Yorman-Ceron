@@ -11,8 +11,8 @@ export type InventoryProduct = Database["public"]["Tables"]["inventory_products"
 
 // ─── Tipo de retorno compartido ───────────────────────────────────────────────
 export type ActionResult<T = null> =
-  | { success: true; data: T }
-  | { success: false; error: string; availableStock?: number }
+  | { success: true; data: T; error?: undefined; availableStock?: undefined }
+  | { success: false; error: string; data?: undefined; availableStock?: number }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 1. getInventoryProducts
@@ -157,7 +157,7 @@ export type ProductInput = {
   unit: string
   minStock: number
   currentStock: number
-  branchId: string
+  branchId?: string
   costPrice?: number
 }
 
@@ -216,7 +216,7 @@ export async function createInventoryProduct(
       current_stock: input.currentStock,
       cost_price: isNaN(costPrice) || costPrice < 0 ? 0 : costPrice,
       created_by: user.id,
-      branch_id: input.branchId,
+      branch_id: input.branchId as string,
     })
     .select()
     .single()

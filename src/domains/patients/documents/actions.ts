@@ -9,7 +9,8 @@ import { getCurrentUserWithRole } from "@/shared/lib/supabase/auth"
 const BLOCKED_EXTENSIONS = new Set([
   ".exe", ".sh", ".bat", ".cmd", ".msi", ".ps1",
   ".js",  ".vbs", ".jar", ".com", ".scr", ".hta",
-  ".pif", ".reg", ".cpl", ".dll",
+  ".pif", ".reg", ".cpl", ".dll", ".svg", ".html",
+  ".htm", ".xhtml", ".xml", ".php", ".asp", ".aspx", ".jsp",
 ])
 
 const BLOCKED_MIMETYPES = new Set([
@@ -25,6 +26,11 @@ const BLOCKED_MIMETYPES = new Set([
   "application/vnd.microsoft.portable-executable",
   "application/x-ms-installer",
   "application/x-msi",
+  "image/svg+xml",
+  "text/html",
+  "application/xhtml+xml",
+  "application/xml",
+  "text/xml",
 ])
 
 const BUCKET = "patient-attachments"
@@ -41,8 +47,8 @@ function sanitizeFileName(name: string): string {
 
 // ─── Tipos de retorno ────────────────────────────────────────────────────────
 export type ActionResult<T = null> =
-  | { success: true; data: T }
-  | { success: false; error: string }
+  | { success: true; data: T; error?: undefined }
+  | { success: false; error: string; data?: undefined }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 1. uploadPatientDocument
@@ -593,9 +599,9 @@ export async function getAllDeletedDocuments(): Promise<
     profileMap = new Map(profiles?.map(p => [p.id, p.full_name]) ?? [])
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mappedData = data.map((d: any) => {
-    const patientName = d.patients?.full_name || "Paciente desconocido"
+  const mappedData = data.map((d) => {
+    const patientObj = d.patients as unknown as { full_name?: string } | null
+    const patientName = patientObj?.full_name || "Paciente desconocido"
     return {
       id: d.id,
       document_type: d.document_type,
@@ -604,8 +610,8 @@ export async function getAllDeletedDocuments(): Promise<
       uploaded_by: d.uploaded_by,
       created_at: d.created_at,
       bucket_id: d.bucket_id,
-      deleted_at: d.deleted_at,
-      deleted_by: d.deleted_by,
+      deleted_at: d.deleted_at ?? "",
+      deleted_by: d.deleted_by ?? "",
       deleted_by_name: d.deleted_by ? (profileMap.get(d.deleted_by) ?? null) : null,
       patient_id: d.patient_id,
       patient_name: patientName,

@@ -30,7 +30,7 @@ describe("PaymentHistoryView Component", () => {
 
   it("2. muestra las tres tarjetas de resumen y la lista de movimientos con su signo e importes correctos tras cargar con éxito", async () => {
     const mockHistory = {
-      success: true,
+      success: true as const,
       data: {
         movements: [
           {
