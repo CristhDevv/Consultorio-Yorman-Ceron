@@ -403,12 +403,22 @@ export default function AppointmentsTable({ initialAppointments }: AppointmentsT
                             </p>
                           )}
                           <div className="pt-1 flex items-center justify-between gap-1 border-t border-slate-200/70">
-                            <Link
-                              href={`/appointments/${appt.id}`}
-                              className="text-[10px] font-bold text-primary hover:underline"
-                            >
-                              Ver ficha →
-                            </Link>
+                            <div className="flex items-center gap-2">
+                              {appt.patients?.id && (
+                                <Link
+                                  href={`/patients/${appt.patients.id}?appointmentId=${appt.id}`}
+                                  className="text-[10px] font-extrabold text-white bg-primary hover:bg-primary/90 px-2 py-0.5 rounded-md"
+                                >
+                                  ▶ Atender
+                                </Link>
+                              )}
+                              <Link
+                                href={`/appointments/${appt.id}`}
+                                className="text-[10px] font-bold text-primary hover:underline"
+                              >
+                                Ver →
+                              </Link>
+                            </div>
                             {waUrl && (
                               <a
                                 href={waUrl}
@@ -500,6 +510,14 @@ export default function AppointmentsTable({ initialAppointments }: AppointmentsT
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1.5">
+                            {appointment.patients?.id && (
+                              <Link
+                                href={`/patients/${appointment.patients.id}?appointmentId=${appointment.id}`}
+                                className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white h-7 px-2.5 text-xs font-bold rounded-lg transition-colors"
+                              >
+                                ▶ Atender
+                              </Link>
+                            )}
                             {waUrl && (
                               <a
                                 href={waUrl}

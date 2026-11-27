@@ -55,10 +55,29 @@ interface AppointmentFormProps {
   dentists: Dentist[]
   allowedBranches?: AllowedBranch[]
   defaultBranchId?: string | null
+  defaultDentistId?: string
   initialPatientId?: string
 }
 
-export default function AppointmentForm({ patients, dentists, allowedBranches, defaultBranchId, initialPatientId }: AppointmentFormProps) {
+const PROCEDURE_PRESETS = [
+  { label: "Valoración / 1ra Consulta", price: 50000 },
+  { label: "Limpieza / Profilaxis", price: 90000 },
+  { label: "Resina / Obturación", price: 120000 },
+  { label: "Exodoncia Simple", price: 100000 },
+  { label: "Endodoncia", price: 350000 },
+  { label: "Control Ortodoncia", price: 80000 },
+  { label: "Blanqueamiento Dental", price: 280000 },
+  { label: "Urgencia Odontológica", price: 70000 },
+]
+
+export default function AppointmentForm({
+  patients,
+  dentists,
+  allowedBranches,
+  defaultBranchId,
+  defaultDentistId,
+  initialPatientId,
+}: AppointmentFormProps) {
   const router = useRouter()
 
   // Form State
@@ -70,8 +89,9 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
     return null
   })
   const [patientSearch, setPatientSearch] = useState("")
-  const [selectedDentistId, setSelectedDentistId] = useState("")
+  const [selectedDentistId, setSelectedDentistId] = useState(defaultDentistId || "")
   const [selectedDate, setSelectedDate] = useState("")
+  const [slotPeriod, setSlotPeriod] = useState<"clinica" | "manana" | "tarde" | "all">("clinica")
   const [branchId, setBranchId] = useState(defaultBranchId || "")
   const [branchesList, setBranchesList] = useState<AllowedBranch[]>(allowedBranches || [])
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null)
@@ -466,6 +486,36 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
                     className="w-full bg-slate-50/50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-[#1E293B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all font-medium"
                   />
                 </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[
+                    { label: "Hoy", days: 0 },
+                    { label: "Mañana", days: 1 },
+                    { label: "En 8 días", days: 8 },
+                    { label: "En 1 mes", days: 30 },
+                  ].map((quick) => {
+                    const d = new Date()
+                    d.setDate(d.getDate() + quick.days)
+                    const iso = d.toISOString().split("T")[0]
+                    const isActive = selectedDate === iso
+                    return (
+                      <button
+                        key={quick.label}
+                        type="button"
+                        onClick={() => {
+                          setSelectedDate(iso)
+                          setSelectedSlot(null)
+                        }}
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+                          isActive
+                            ? "bg-teal-600 text-white border-teal-600"
+                            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-teal-50 hover:text-teal-800"
+                        }`}
+                      >
+                        {quick.label}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
             </div>
@@ -516,24 +566,57 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
                   <p>No hay bloques libres para este día con el profesional seleccionado.</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-3 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
-                  {slots.map((slot) => {
-                    const isSelected = selectedSlot?.starts_at === slot.starts_at
-                    return (
+                <div className="space-y-3">
+                  {/* Filtro rápido por jornada clínica */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { id: "clinica", label: "Jornada (7am–7pm)" },
+                      { id: "manana", label: "☀️ Mañana" },
+                      { id: "tarde", label: "🌤️ Tarde" },
+                      { id: "all", label: "🌙 24h" },
+                    ].map((tab) => (
                       <button
-                        key={slot.starts_at}
+                        key={tab.id}
                         type="button"
-                        onClick={() => setSelectedSlot(slot)}
-                        className={`py-2.5 px-3 text-xs font-extrabold rounded-xl text-center transition-all cursor-pointer ${
-                          isSelected
-                            ? "bg-primary text-white shadow-md scale-102"
-                            : "bg-slate-50 border border-slate-200 text-[#1E293B] hover:bg-slate-100"
+                        onClick={() => setSlotPeriod(tab.id as "clinica" | "manana" | "tarde" | "all")}
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+                          slotPeriod === tab.id
+                            ? "bg-blue-600 text-white border-blue-600"
+                            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                         }`}
                       >
-                        {formatSlotTime(slot.starts_at)}
+                        {tab.label}
                       </button>
-                    )
-                  })}
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5 max-h-[240px] overflow-y-auto pr-1">
+                    {slots
+                      .filter((slot) => {
+                        const h = new Date(slot.starts_at).getUTCHours()
+                        if (slotPeriod === "clinica") return h >= 7 && h < 19
+                        if (slotPeriod === "manana") return h >= 6 && h < 12
+                        if (slotPeriod === "tarde") return h >= 12 && h < 19
+                        return true
+                      })
+                      .map((slot) => {
+                        const isSelected = selectedSlot?.starts_at === slot.starts_at
+                        return (
+                          <button
+                            key={slot.starts_at}
+                            type="button"
+                            onClick={() => setSelectedSlot(slot)}
+                            className={`py-2.5 px-3 text-xs font-extrabold rounded-xl text-center transition-all cursor-pointer ${
+                              isSelected
+                                ? "bg-primary text-white shadow-md scale-102"
+                                : "bg-slate-50 border border-slate-200 text-[#1E293B] hover:bg-slate-100"
+                            }`}
+                          >
+                            {formatSlotTime(slot.starts_at)}
+                          </button>
+                        )
+                      })}
+                  </div>
                 </div>
               )}
             </div>
@@ -563,6 +646,28 @@ export default function AppointmentForm({ patients, dentists, allowedBranches, d
             <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
               Paso 3
             </span>
+          </div>
+
+          <div className="space-y-2 mb-4">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+              Procedimientos Frecuentes (1 clic)
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {PROCEDURE_PRESETS.map((proc) => (
+                <button
+                  key={proc.label}
+                  type="button"
+                  disabled={!selectedSlot}
+                  onClick={() => {
+                    setReason(proc.label)
+                    setAmount(proc.price)
+                  }}
+                  className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 hover:bg-violet-100 border border-violet-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  + {proc.label} (${(proc.price / 1000).toFixed(0)}K)
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

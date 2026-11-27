@@ -126,8 +126,16 @@ function Sidebar({
           </button>
         </div>
 
-        {/* Quick Search Trigger */}
-        <div className="px-4 pt-3 pb-2">
+        {/* Quick Search & Primary CTA */}
+        <div className="px-4 pt-3 pb-2 space-y-2">
+          <Link
+            href="/appointments/new"
+            onClick={onClose}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-extrabold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-xs transition-all"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>Agendar Cita Rápida</span>
+          </Link>
           <button
             onClick={onOpenSearch}
             type="button"

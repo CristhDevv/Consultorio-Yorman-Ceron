@@ -24,6 +24,8 @@ import {
 import PatientImaging from "@/domains/imaging/components/PatientImaging"
 import PaymentHistoryView from "@/domains/finance/components/PaymentHistoryView"
 import ClinicalDocumentGenerator from "@/domains/clinical/documents/ClinicalDocumentGenerator"
+import PatientClinicalWorkspace from "@/domains/patients/components/PatientClinicalWorkspace"
+import { getAppointmentById } from "@/domains/appointments/actions"
 
 export const metadata = {
   title: "Detalle del Paciente - Consultorio Odontológico",
@@ -32,10 +34,12 @@ export const metadata = {
 
 interface PageProps {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ appointmentId?: string }>
 }
 
-export default async function PatientDetailPage({ params }: PageProps) {
+export default async function PatientDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params
+  const { appointmentId } = await searchParams
 
   // — Datos del paciente ────────────────────────────────────────────────────
   const patient = await getPatientById(id)
@@ -58,19 +62,33 @@ export default async function PatientDetailPage({ params }: PageProps) {
     )
   }
 
-  // — Fetch paralelo: odontograma, rol, documentos e imágenes ─────────────
+  // — Fetch paralelo: odontograma, rol, documentos, imágenes y cita activa ─
   // Todas estas queries son independientes entre sí → Promise.all
   const [
     odontogramResult,
     { role, profile },
     documentsResult,
     imagesResult,
+    activeAppointmentRaw,
   ] = await Promise.all([
     getOdontogramByPatient(id),
     getCurrentUserWithRole(),
     getPatientDocuments(id),
     getPatientImages(id),
+    appointmentId ? getAppointmentById(appointmentId) : Promise.resolve(null),
   ])
+
+  const activeAppointment =
+    activeAppointmentRaw && activeAppointmentRaw.patient_id === id
+      ? {
+          id: activeAppointmentRaw.id,
+          starts_at: activeAppointmentRaw.starts_at,
+          duration_minutes: activeAppointmentRaw.duration_minutes,
+          status: activeAppointmentRaw.status,
+          reason: activeAppointmentRaw.reason,
+          amount: activeAppointmentRaw.amount,
+        }
+      : null
 
   const records: OdontogramRecord[] = odontogramResult.success && odontogramResult.data
     ? (odontogramResult.data as OdontogramRecord[])
@@ -164,46 +182,53 @@ export default async function PatientDetailPage({ params }: PageProps) {
 
       <PatientDetailCard patient={patient} />
 
-      <ClinicalDocumentGenerator
-        patient={patient}
-        dentistName={profile?.full_name}
-      />
-
-      <OdontogramChart
-        records={records}
-        onSelectionSubmit={handleOdontogramSubmit}
-        onDeleteRecord={handleDeleteOdontogramRecord}
-      />
-
-      <PatientDocuments
+      <PatientClinicalWorkspace
         patientId={id}
-        initialDocuments={initialDocuments}
-        canDelete={canDelete}
-        onUpload={handleUpload}
-        onGetSignedUrl={handleGetSignedUrl}
-        onDelete={handleDelete}
-        onGetDeletedDocuments={handleGetDeletedDocuments}
-        onRestore={handleRestore}
+        isAdmin={canDelete}
+        activeAppointment={activeAppointment}
+        odontogramNode={
+          <OdontogramChart
+            records={records}
+            onSelectionSubmit={handleOdontogramSubmit}
+            onDeleteRecord={handleDeleteOdontogramRecord}
+          />
+        }
+        imagingNode={
+          <PatientImaging
+            patientId={id}
+            initialImages={initialImages}
+            canDelete={canDelete}
+            onUpload={handleUploadImage}
+            onDelete={handleDeleteImage}
+            onGetDeletedImages={handleGetDeletedImages}
+            onRestore={handleRestoreImage}
+          />
+        }
+        documentsGeneratorNode={
+          <ClinicalDocumentGenerator
+            patient={patient}
+            dentistName={profile?.full_name}
+          />
+        }
+        documentsNode={
+          <PatientDocuments
+            patientId={id}
+            initialDocuments={initialDocuments}
+            canDelete={canDelete}
+            onUpload={handleUpload}
+            onGetSignedUrl={handleGetSignedUrl}
+            onDelete={handleDelete}
+            onGetDeletedDocuments={handleGetDeletedDocuments}
+            onRestore={handleRestore}
+          />
+        }
+        financeNode={
+          <PaymentHistoryView
+            patientId={id}
+            patientName={patient.full_name}
+          />
+        }
       />
-
-      <PatientImaging
-        patientId={id}
-        initialImages={initialImages}
-        canDelete={canDelete}
-        onUpload={handleUploadImage}
-        onDelete={handleDeleteImage}
-        onGetDeletedImages={handleGetDeletedImages}
-        onRestore={handleRestoreImage}
-      />
-
-      {/* Historial Financiero Consolidado */}
-      <div className="border-t border-border pt-6">
-        <h2 className="text-xl font-bold text-foreground mb-4">Expediente Financiero</h2>
-        <PaymentHistoryView
-          patientId={id}
-          patientName={patient.full_name}
-        />
-      </div>
     </div>
   )
 }

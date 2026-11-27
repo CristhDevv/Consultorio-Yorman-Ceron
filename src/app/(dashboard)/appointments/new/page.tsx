@@ -35,6 +35,12 @@ export default async function NewAppointmentPage({ searchParams }: PageProps) {
   }
 
   const dentists = dentistsData || []
+  const defaultDentistId =
+    user && dentists.some((d) => d.id === user.id)
+      ? user.id
+      : dentists.length === 1
+        ? dentists[0].id
+        : undefined
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto">
@@ -50,6 +56,7 @@ export default async function NewAppointmentPage({ searchParams }: PageProps) {
         dentists={dentists}
         allowedBranches={allowedBranches}
         defaultBranchId={resolvedBranch.activeBranchId}
+        defaultDentistId={defaultDentistId}
         initialPatientId={patientId}
       />
     </div>

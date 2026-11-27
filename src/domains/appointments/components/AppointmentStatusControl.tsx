@@ -3,8 +3,8 @@
 import React, { useState } from "react"
 import { useRouter } from "next/navigation"
 import { updateAppointment } from "../actions"
-import { Label } from "@/shared/components/ui/label"
 import { Alert, AlertDescription } from "@/shared/components/ui/alert"
+import { CheckCircle2, Clock, UserCheck, AlertTriangle, XCircle } from "lucide-react"
 
 type AppointmentStatus = "programada" | "confirmada" | "completada" | "cancelada" | "no_asistio"
 
@@ -13,12 +13,48 @@ interface AppointmentStatusControlProps {
   currentStatus: string
 }
 
-const STATUS_OPTIONS: { value: AppointmentStatus; label: string }[] = [
-  { value: "programada", label: "Programada" },
-  { value: "confirmada", label: "Confirmada" },
-  { value: "completada", label: "Completada" },
-  { value: "cancelada", label: "Cancelada" },
-  { value: "no_asistio", label: "No asistió" },
+const STATUS_OPTIONS: {
+  value: AppointmentStatus
+  label: string
+  activeClass: string
+  idleClass: string
+  icon: React.ComponentType<{ className?: string }>
+}[] = [
+  {
+    value: "programada",
+    label: "Programada",
+    activeClass: "bg-blue-600 text-white border-blue-600 shadow-sm",
+    idleClass: "bg-white text-blue-700 border-blue-200 hover:bg-blue-50",
+    icon: Clock,
+  },
+  {
+    value: "confirmada",
+    label: "Confirmar",
+    activeClass: "bg-teal-600 text-white border-teal-600 shadow-sm",
+    idleClass: "bg-white text-teal-700 border-teal-200 hover:bg-teal-50",
+    icon: UserCheck,
+  },
+  {
+    value: "completada",
+    label: "Completada",
+    activeClass: "bg-emerald-600 text-white border-emerald-600 shadow-sm",
+    idleClass: "bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50",
+    icon: CheckCircle2,
+  },
+  {
+    value: "no_asistio",
+    label: "No asistió",
+    activeClass: "bg-amber-600 text-white border-amber-600 shadow-sm",
+    idleClass: "bg-white text-amber-700 border-amber-200 hover:bg-amber-50",
+    icon: AlertTriangle,
+  },
+  {
+    value: "cancelada",
+    label: "Cancelada",
+    activeClass: "bg-red-600 text-white border-red-600 shadow-sm",
+    idleClass: "bg-white text-red-700 border-red-200 hover:bg-red-50",
+    icon: XCircle,
+  },
 ]
 
 export default function AppointmentStatusControl({ appointmentId, currentStatus }: AppointmentStatusControlProps) {
@@ -28,8 +64,9 @@ export default function AppointmentStatusControl({ appointmentId, currentStatus 
   const [success, setSuccess] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  const handleStatusChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newStatus = e.target.value as AppointmentStatus
+  const handleStatusChange = async (newStatus: AppointmentStatus) => {
+    if (newStatus === status || loading) return
+    const previous = status
     setStatus(newStatus)
     setLoading(true)
     setErrorMsg(null)
@@ -40,51 +77,61 @@ export default function AppointmentStatusControl({ appointmentId, currentStatus 
       if (res.success) {
         setSuccess(true)
         router.refresh()
-        // Ocultar mensaje de éxito tras 3 segundos
         setTimeout(() => setSuccess(false), 3000)
       } else {
         setErrorMsg(res.error || "No se pudo actualizar el estado de la cita.")
-        // Restaurar estado anterior
-        setStatus(currentStatus as AppointmentStatus)
+        setStatus(previous)
       }
     } catch (err) {
       console.error("Error updating status:", err)
       setErrorMsg("Ocurrió un error inesperado.")
-      setStatus(currentStatus as AppointmentStatus)
+      setStatus(previous)
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="flex flex-col gap-3 p-4 bg-muted/20 border border-border rounded-xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="statusSelect" className="text-foreground font-semibold text-sm">Cambiar Estado Rápido</Label>
-          <span className="text-xs text-muted-foreground">Actualiza el estado de la cita instantáneamente.</span>
+    <div className="flex flex-col gap-3 p-4 bg-white border border-border rounded-2xl shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <p className="text-foreground font-bold text-sm">Cambiar Estado en 1 Toque</p>
+          <span className="text-xs text-muted-foreground">
+            Actualiza el estado de la cita instantáneamente.
+          </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {loading && (
             <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           )}
           {success && (
-            <span className="text-xs font-semibold text-emerald-600">✓ Guardado</span>
+            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+              ✓ Estado actualizado
+            </span>
           )}
-          <select
-            id="statusSelect"
-            value={status}
-            disabled={loading}
-            onChange={handleStatusChange}
-            className="bg-white border border-border text-foreground rounded-lg px-3 py-2 text-sm outline-none focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        {STATUS_OPTIONS.map((opt) => {
+          const Icon = opt.icon
+          const isSelected = status === opt.value
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              disabled={loading}
+              onClick={() => handleStatusChange(opt.value)}
+              className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                isSelected ? opt.activeClass : opt.idleClass
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{opt.label}</span>
+            </button>
+          )
+        })}
       </div>
 
       {errorMsg && (

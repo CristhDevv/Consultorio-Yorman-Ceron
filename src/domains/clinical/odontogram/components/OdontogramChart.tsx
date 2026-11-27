@@ -180,11 +180,74 @@ function ToothShape({ type, fill = "#F8FAFC", stroke = "#94A3B8" }: { type: Retu
   )
 }
 
+function getToothVisualStyle(latestStatus: string | undefined): {
+  fill: string
+  stroke: string
+  textColor: string
+  dotColor: string
+  isAbsentOrExtract: boolean
+} {
+  if (!latestStatus) {
+    return {
+      fill: "#F8FAFC",
+      stroke: "#94A3B8",
+      textColor: "#94A3B8",
+      dotColor: "",
+      isAbsentOrExtract: false,
+    }
+  }
+  const s = latestStatus.toLowerCase()
+  if (s.includes("caries") || s.includes("fractur")) {
+    return {
+      fill: "#FEE2E2",
+      stroke: "#DC2626",
+      textColor: "#B91C1C",
+      dotColor: "bg-red-500",
+      isAbsentOrExtract: false,
+    }
+  }
+  if (s.includes("obtur") || s.includes("resina") || s.includes("sellante")) {
+    return {
+      fill: "#DBEAFE",
+      stroke: "#2563EB",
+      textColor: "#1D4ED8",
+      dotColor: "bg-blue-500",
+      isAbsentOrExtract: false,
+    }
+  }
+  if (s.includes("corona") || s.includes("endodon") || s.includes("implante")) {
+    return {
+      fill: "#FEF3C7",
+      stroke: "#D97706",
+      textColor: "#B45309",
+      dotColor: "bg-amber-500",
+      isAbsentOrExtract: false,
+    }
+  }
+  if (s.includes("ausente") || s.includes("extrac")) {
+    return {
+      fill: "#E2E8F0",
+      stroke: "#475569",
+      textColor: "#475569",
+      dotColor: "bg-slate-600",
+      isAbsentOrExtract: true,
+    }
+  }
+  return {
+    fill: "#DCFCE7",
+    stroke: "#15803D",
+    textColor: "#166534",
+    dotColor: "bg-emerald-500",
+    isAbsentOrExtract: false,
+  }
+}
+
 export default function OdontogramChart({ records = [], onSelectionSubmit, onDeleteRecord }: OdontogramChartProps) {
   const router = useRouter()
   const [selectedTooth, setSelectedTooth] = useState<number>(11)
   const [selectedFace, setSelectedFace] = useState<string>("General")
   const [selectedStatus, setSelectedStatus] = useState<string>("")
+  const [quickApplyMode, setQuickApplyMode] = useState<boolean>(false)
   const [dentitionMode, setDentitionMode] = useState<"adulto" | "pediatrico" | "mixto">("adulto")
   const [submitting, setSubmitting] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -251,20 +314,41 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
     const type = getToothType(toothNumber)
     const isUpper = toothNumber < 30 || (toothNumber >= 50 && toothNumber < 70)
 
-    // Si tiene observaciones registradas, coloreamos la pieza en verde suave
-    const hasObservations = records.some(r => r.tooth_number === toothNumber)
-    const toothFill = isSelected ? "#CCFBF1" : (hasObservations ? "#F0FDF4" : "#F8FAFC")
-    const toothStroke = isSelected ? "#00C8B4" : (hasObservations ? "#15803D" : "#94A3B8")
+    const latestRecord = records.find(r => r.tooth_number === toothNumber)
+    const hasObservations = Boolean(latestRecord)
+    const visual = getToothVisualStyle(latestRecord?.status)
+    const toothFill = isSelected && !hasObservations ? "#CCFBF1" : visual.fill
+    const toothStroke = isSelected ? "#00C8B4" : visual.stroke
 
     return (
       <div
         key={toothNumber}
-        onClick={() => {
+        onClick={async () => {
           setSelectedTooth(toothNumber)
           setErrorMsg(null)
           setSuccessMsg(null)
+          if (quickApplyMode && selectedStatus.trim() && !submitting) {
+            setSubmitting(true)
+            try {
+              const res = await onSelectionSubmit({
+                tooth_number: toothNumber,
+                tooth_face: selectedFace.trim() || null,
+                status: selectedStatus.trim(),
+              })
+              if (res.success) {
+                setSuccessMsg(`¡Pieza #${toothNumber} marcada como "${selectedStatus.trim()}"!`)
+                router.refresh()
+              } else {
+                setErrorMsg(res.error || "Ocurrió un error al guardar el registro.")
+              }
+            } catch {
+              setErrorMsg("Ocurrió un error inesperado al procesar la solicitud.")
+            } finally {
+              setSubmitting(false)
+            }
+          }
         }}
-        className="tooth-container flex flex-col items-center gap-0.5 p-1 rounded-lg select-none cursor-pointer hover:bg-slate-50 transition-colors"
+        className="tooth-container flex flex-col items-center gap-0.5 p-1 rounded-lg select-none cursor-pointer hover:bg-slate-50 transition-colors relative"
         style={{
           background: isSelected ? "#E6FAF8" : "transparent",
           outline: isSelected ? "2px solid #00C8B4" : "2px solid transparent",
@@ -272,22 +356,29 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
         }}
       >
         {/* Tooth number */}
-        <span className="text-[10px] font-bold" style={{ color: isSelected ? "#00A896" : (hasObservations ? "#166534" : "#94A3B8") }}>
+        <span className="text-[10px] font-bold" style={{ color: isSelected ? "#00A896" : visual.textColor }}>
           {toothNumber}
         </span>
 
         {/* Tooth SVG */}
-        <svg
-          viewBox="0 0 44 54"
-          className="w-8 h-10"
-          style={{ transform: isUpper ? "none" : "scaleY(-1)" }}
-        >
-          <ToothShape type={type} isUpper={isUpper} fill={toothFill} stroke={toothStroke} />
-        </svg>
+        <div className="relative">
+          <svg
+            viewBox="0 0 44 54"
+            className="w-8 h-10"
+            style={{ transform: isUpper ? "none" : "scaleY(-1)" }}
+          >
+            <ToothShape type={type} isUpper={isUpper} fill={toothFill} stroke={toothStroke} />
+          </svg>
+          {visual.isAbsentOrExtract && (
+            <span className="absolute inset-0 flex items-center justify-center text-slate-700 font-extrabold text-lg pointer-events-none">
+              ✕
+            </span>
+          )}
+        </div>
 
         {/* Indicators */}
         {hasObservations && (
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5" title="Tiene observaciones clínicas" />
+          <span className={`w-1.5 h-1.5 rounded-full ${visual.dotColor} mt-0.5`} title={latestRecord?.status || "Tiene observaciones clínicas"} />
         )}
       </div>
     )
@@ -359,6 +450,26 @@ export default function OdontogramChart({ records = [], onSelectionSubmit, onDel
               <span>{successMsg}</span>
             </div>
           )}
+
+          {/* Leyenda de Colores + Modo Pintar Rápido */}
+          <div className="mb-5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> Caries / Fractura</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Obturado / Resina</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Corona / Endo / Implante</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-slate-600" /> Ausente / Extracción</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Sano</span>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-lg cursor-pointer shrink-0 select-none">
+              <input
+                type="checkbox"
+                checked={quickApplyMode}
+                onChange={(e) => setQuickApplyMode(e.target.checked)}
+                className="rounded border-teal-300 text-teal-600 focus:ring-teal-500"
+              />
+              <span>Modo 1-Toque (aplicar al tocar diente)</span>
+            </label>
+          </div>
 
           {/* Upper jaw permanent */}
           {dentitionMode !== "pediatrico" && (

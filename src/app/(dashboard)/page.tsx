@@ -383,6 +383,14 @@ export default async function DashboardPage() {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        {patientData?.id && (
+                          <Link
+                            href={`/patients/${patientData.id}?appointmentId=${appt.id}`}
+                            className="text-xs font-extrabold text-white bg-primary hover:bg-primary/90 px-3 py-1.5 rounded-lg transition-all shadow-2xs"
+                          >
+                            ▶ Atender
+                          </Link>
+                        )}
                         <Link
                           href={`/appointments/${appt.id}`}
                           className="text-xs font-bold text-[#1E293B] bg-white border border-border hover:border-primary/50 hover:bg-teal-50 px-3 py-1.5 rounded-lg transition-all shadow-2xs"
